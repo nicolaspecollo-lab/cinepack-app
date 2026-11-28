@@ -263,7 +263,8 @@ function tablaTieneVistaBespoke(id: string): boolean {
     id === "dist-festivales" ||
     id === "mo-cal-publicaciones" ||
     id === "mo-memoria" ||
-    id === "prod-tareas-admin"
+    id === "prod-tareas-admin" ||
+    id === "gen-checklist-wrap"
   );
 }
 
@@ -1513,6 +1514,17 @@ function HerramientaData({
 
       {herramienta.tipo === "tabla" && herramienta.id === "post-checklist-mezcla" && (
         <ChecklistMezclaBoard
+          columnas={[...(herramienta.columnas ?? []), ...extraCols]}
+          filas={filas}
+          editable={editable}
+          onCrear={(datos) => crearFila(datos ?? {})}
+          onGuardar={guardarFila}
+          onBorrar={borrarFila}
+        />
+      )}
+
+      {herramienta.tipo === "tabla" && herramienta.id === "gen-checklist-wrap" && (
+        <WrapBoard
           columnas={[...(herramienta.columnas ?? []), ...extraCols]}
           filas={filas}
           editable={editable}
@@ -14690,6 +14702,329 @@ const EJ_PLANDIR: Ejemplo[] = [
   { escena: "1", estrategia: "Boom cenital + lavaliers ocultos. Priorizar diálogo íntimo sobre ambiente.", retos: "Viento del mar y olas constantes. Faro con eco interior.", wildtrack: "Olas, viento, mecanismo del faro" },
   { escena: "8", estrategia: "Lavaliers por el ruido del puerto; boom de apoyo.", retos: "Barcos, gaviotas, gente al fondo.", wildtrack: "Ambiente de puerto, gaviotas" },
 ];
+type WrapItem = { categoria: string; item: string; hecho: string };
+
+function wrapProgreso(items: WrapItem[]): { hechos: number; total: number } {
+  const total = items.length;
+  const hechos = items.filter((it) => it.hecho === "Sí").length;
+  return { hechos, total };
+}
+
+const WRAP_CATEGORIAS = ["Equipo", "Espacio", "Documentación"] as const;
+
+const WRAP_ACCENT: Record<string, string> = {
+  "Dirección": "var(--blue)",
+  "Producción": "var(--amber)",
+  "Fotografía": "var(--sky)",
+  "Arte": "var(--violet)",
+  "Sonido": "var(--teal)",
+  "Vestuario/Maquillaje": "var(--pink)",
+  "Reparto": "var(--rose)",
+  "Making of": "var(--orange)",
+};
+
+const WRAP_ICON: Record<string, IconName> = {
+  "Dirección": "film",
+  "Producción": "briefcase",
+  "Fotografía": "camera",
+  "Arte": "palette",
+  "Sonido": "sound",
+  "Vestuario/Maquillaje": "users",
+  "Reparto": "users",
+  "Making of": "megaphone",
+};
+
+// Ítems comunes a cualquier departamento (siempre se agregan a la precarga).
+const WRAP_COMUN: WrapItem[] = [
+  { categoria: "Espacio", item: "Set/localización verificado por el responsable antes de irse", hecho: "No" },
+  { categoria: "Documentación", item: "Material entregado a Producción (tarjetas/archivos/partes) confirmado", hecho: "No" },
+  { categoria: "Documentación", item: "Incidencias del día reportadas, si hubo", hecho: "No" },
+];
+
+// Ítems específicos por departamento — reales y distintos entre sí, no una
+// plantilla genérica repetida con el nombre del depto cambiado.
+const WRAP_SUGERIDOS: Record<string, WrapItem[]> = {
+  "Fotografía": [
+    { categoria: "Equipo", item: "Cámaras devueltas a casa de alquiler / almacén", hecho: "No" },
+    { categoria: "Equipo", item: "Ópticas revisadas y guardadas en sus maletas", hecho: "No" },
+    { categoria: "Equipo", item: "Baterías puestas a cargar o devueltas", hecho: "No" },
+    { categoria: "Equipo", item: "Tarjetas de medios descargadas y verificadas por checksum", hecho: "No" },
+    { categoria: "Equipo", item: "Monitores y video-assist desconectados y guardados", hecho: "No" },
+    { categoria: "Espacio", item: "Set de cámara desmontado (trípodes, dolly, raíles)", hecho: "No" },
+    { categoria: "Documentación", item: "Reporte de cámara del día entregado a Producción", hecho: "No" },
+    { categoria: "Documentación", item: "Lista de material dañado o perdido, si hubo", hecho: "No" },
+  ],
+  "Arte": [
+    { categoria: "Equipo", item: "Herramientas de attrezzo devueltas al taller", hecho: "No" },
+    { categoria: "Equipo", item: "Inventario de piezas de alquiler revisado contra la lista de salida", hecho: "No" },
+    { categoria: "Espacio", item: "Decorado restaurado a condición original (compromiso con el propietario de la locación)", hecho: "No" },
+    { categoria: "Espacio", item: "Fotos de 'antes' comparadas con el estado de salida", hecho: "No" },
+    { categoria: "Espacio", item: "Objetos sensibles/frágiles embalados y guardados bajo llave", hecho: "No" },
+    { categoria: "Documentación", item: "Parte de daños o desgaste de attrezzo entregado a Producción", hecho: "No" },
+    { categoria: "Documentación", item: "Inventario de arte actualizado para la próxima jornada", hecho: "No" },
+  ],
+  "Sonido": [
+    { categoria: "Equipo", item: "Micrófonos y petacas devueltos y cargando", hecho: "No" },
+    { categoria: "Equipo", item: "Grabadora descargada y backup 3-2-1 verificado", hecho: "No" },
+    { categoria: "Equipo", item: "Cableado y pértigas revisados y guardados", hecho: "No" },
+    { categoria: "Documentación", item: "Reporte de sonido del día (notas de toma) entregado a Producción", hecho: "No" },
+  ],
+  "Producción": [
+    { categoria: "Documentación", item: "Parte de producción del día cerrado y firmado", hecho: "No" },
+    { categoria: "Documentación", item: "Horas extra y descansos del equipo registrados", hecho: "No" },
+    { categoria: "Espacio", item: "Cierre de locación confirmado con el propietario/ayuntamiento", hecho: "No" },
+  ],
+  "Vestuario/Maquillaje": [
+    { categoria: "Equipo", item: "Vestuario revisado, lavado si corresponde y colgado por personaje", hecho: "No" },
+    { categoria: "Equipo", item: "Productos de maquillaje/caracterización guardados y repuestos anotados", hecho: "No" },
+    { categoria: "Documentación", item: "Fotos de continuidad de vestuario/maquillaje del día archivadas", hecho: "No" },
+  ],
+  "Reparto": [
+    { categoria: "Documentación", item: "Marcas de continuidad física del día registradas", hecho: "No" },
+  ],
+  "Making of": [
+    { categoria: "Equipo", item: "Tarjetas de BTS descargadas y respaldadas", hecho: "No" },
+    { categoria: "Documentación", item: "Restricciones de uso del material del día confirmadas", hecho: "No" },
+  ],
+  "Dirección": [
+    { categoria: "Documentación", item: "Decisiones de visionado/dailies del día cerradas", hecho: "No" },
+  ],
+};
+
+function WrapBoard({
+  columnas,
+  filas,
+  editable,
+  onCrear,
+  onGuardar,
+  onBorrar,
+}: {
+  columnas: Columna[];
+  filas: Fila[];
+  editable: boolean;
+  onCrear: (datos?: Record<string, string>) => void;
+  onGuardar: (id: string, datos: Record<string, string>, filaActual?: Fila) => void;
+  onBorrar: (id: string) => void;
+}) {
+  const colDepto = columnas.find((c) => c.key === "departamento");
+  const colFecha = columnas.find((c) => c.key === "fecha");
+  const colItems = columnas.find((c) => c.key === "items");
+  const colIncidencias = columnas.find((c) => c.key === "incidencias");
+  const colMaterial = columnas.find((c) => c.key === "material_entregado");
+  const colResponsable = columnas.find((c) => c.key === "responsable");
+  const colEstado = columnas.find((c) => c.key === "estado");
+
+  const deptosUsados = new Set(filas.map((f) => f.datos?.[colDepto?.key ?? "departamento"] ?? ""));
+  const deptosDisponibles = (colDepto?.opciones ?? []).filter((op) => !deptosUsados.has(op));
+
+  function set(f: Fila, key: string, v: string) {
+    onGuardar(f.id, { ...f.datos, [key]: v }, f);
+  }
+
+  function agregarDepto(depto: string) {
+    const items = [...WRAP_COMUN, ...(WRAP_SUGERIDOS[depto] ?? [])];
+    onCrear({ departamento: depto, items: JSON.stringify(items), estado: "Pendiente" });
+  }
+
+  const totalDeptos = filas.length;
+  const deptosLiberados = filas.filter((f) => f.datos?.[colEstado?.key ?? "estado"] === "Set liberado").length;
+  const wrapGlobal = filas.reduce(
+    (acc, f) => {
+      const { hechos, total } = wrapProgreso(parseArr<WrapItem>(f.datos?.[colItems?.key ?? "items"]));
+      return { hechos: acc.hechos + hechos, total: acc.total + total };
+    },
+    { hechos: 0, total: 0 }
+  );
+  const pctGlobal = wrapGlobal.total > 0 ? Math.round((wrapGlobal.hechos / wrapGlobal.total) * 100) : 0;
+
+  return (
+    <div className="hp-wrap-wrap">
+      {totalDeptos > 0 && (
+        <div className="hp-wrap-resumen">
+          <div className="hp-wrap-resumen-stat">
+            <span className="hp-wrap-resumen-n">{deptosLiberados}/{totalDeptos}</span>
+            <span className="hp-wrap-resumen-l">deptos. con set liberado</span>
+          </div>
+          <div className="hp-wrap-resumen-bar"><div className="hp-wrap-resumen-bar-fill" style={{ width: `${pctGlobal}%` }} /></div>
+          <span className="hp-wrap-resumen-pct">{pctGlobal}% de ítems de wrap confirmados en total</span>
+        </div>
+      )}
+
+      <div className="hp-wrap-grid">
+        {filas.map((f) => {
+          const depto = f.datos?.[colDepto?.key ?? "departamento"] ?? "";
+          const accent = WRAP_ACCENT[depto] ?? "var(--acc)";
+          const icono: IconName = WRAP_ICON[depto] ?? "checklist";
+          const items = parseArr<WrapItem>(f.datos?.[colItems?.key ?? "items"]);
+          const { hechos, total } = wrapProgreso(items);
+          const pct = total > 0 ? Math.round((hechos / total) * 100) : 0;
+          const liberado = f.datos?.[colEstado?.key ?? "estado"] === "Set liberado";
+
+          function setItems(next: WrapItem[]) {
+            set(f, colItems?.key ?? "items", JSON.stringify(next));
+          }
+          function toggleItem(idx: number) {
+            if (!editable) return;
+            const next = items.map((it, i) => (i === idx ? { ...it, hecho: it.hecho === "Sí" ? "No" : "Sí" } : it));
+            setItems(next);
+          }
+          function agregarItem(categoria: string) {
+            setItems([...items, { categoria, item: "", hecho: "No" }]);
+          }
+          function borrarItem(idx: number) {
+            setItems(items.filter((_, i) => i !== idx));
+          }
+
+          return (
+            <div className={`hp-wrap-card${liberado ? " on" : ""}`} key={f.id} style={{ "--wrap-accent": accent } as React.CSSProperties}>
+              <div className="hp-wrap-head">
+                <span className="hp-wrap-icono" style={{ color: accent }}><Icon name={icono} /></span>
+                <span className="hp-wrap-depto">{depto || "—"}</span>
+                {liberado && <span className="hp-wrap-badge">Set liberado</span>}
+                {editable && <button className="hp-del" onClick={() => onBorrar(f.id)} title="Eliminar">✕</button>}
+              </div>
+
+              {colFecha && (
+                <input
+                  className="hp-wrap-fecha"
+                  type="date"
+                  defaultValue={f.datos?.[colFecha.key] ?? ""}
+                  readOnly={!editable}
+                  onBlur={(e) => set(f, colFecha.key, e.target.value)}
+                  onChange={(e) => editable && set(f, colFecha.key, e.target.value)}
+                />
+              )}
+
+              <div className="hp-wrap-progreso">
+                <div className="hp-wrap-bar"><div className="hp-wrap-bar-fill" style={{ width: `${pct}%` }} /></div>
+                <span className="hp-wrap-progreso-txt">{hechos}/{total} confirmado{total === 1 ? "" : "s"}</span>
+              </div>
+
+              {WRAP_CATEGORIAS.map((cat) => {
+                const itemsCat = items
+                  .map((it, idx) => ({ ...it, idx }))
+                  .filter((it) => it.categoria === cat);
+                if (itemsCat.length === 0 && !editable) return null;
+                return (
+                  <div className="hp-wrap-cat" key={cat}>
+                    <span className="hp-wrap-cat-label">{cat}</span>
+                    {itemsCat.map(({ item, hecho, idx }) => (
+                      <div className={`hp-wrap-item${hecho === "Sí" ? " on" : ""}`} key={idx}>
+                        <button
+                          type="button"
+                          className="hp-wrap-check"
+                          onClick={() => toggleItem(idx)}
+                          disabled={!editable}
+                          aria-pressed={hecho === "Sí"}
+                          title={hecho === "Sí" ? "Confirmado" : "Marcar como confirmado"}
+                        >
+                          {hecho === "Sí" ? "✓" : ""}
+                        </button>
+                        <input
+                          className="hp-wrap-item-text"
+                          defaultValue={item}
+                          placeholder="Ítem de wrap"
+                          readOnly={!editable}
+                          onBlur={(e) => {
+                            const next = items.map((q, i) => (i === idx ? { ...q, item: e.target.value } : q));
+                            setItems(next);
+                          }}
+                        />
+                        {editable && (
+                          <button className="hp-wrap-item-del" onClick={() => borrarItem(idx)} title="Eliminar ítem">✕</button>
+                        )}
+                      </div>
+                    ))}
+                    {editable && (
+                      <button className="hp-wrap-item-add" onClick={() => agregarItem(cat)}>+ Agregar a {cat}</button>
+                    )}
+                  </div>
+                );
+              })}
+
+              {colIncidencias && (
+                <textarea
+                  className="hp-wrap-field"
+                  defaultValue={f.datos?.[colIncidencias.key] ?? ""}
+                  placeholder={colIncidencias.label}
+                  readOnly={!editable}
+                  onBlur={(e) => set(f, colIncidencias.key, e.target.value)}
+                  rows={2}
+                />
+              )}
+              {colMaterial && (
+                <textarea
+                  className="hp-wrap-field"
+                  defaultValue={f.datos?.[colMaterial.key] ?? ""}
+                  placeholder={colMaterial.label}
+                  readOnly={!editable}
+                  onBlur={(e) => set(f, colMaterial.key, e.target.value)}
+                  rows={2}
+                />
+              )}
+              {colResponsable && (
+                <input
+                  className="hp-wrap-responsable"
+                  defaultValue={f.datos?.[colResponsable.key] ?? ""}
+                  placeholder={colResponsable.label}
+                  readOnly={!editable}
+                  onBlur={(e) => set(f, colResponsable.key, e.target.value)}
+                />
+              )}
+
+              {colEstado && (
+                <div className="hp-wrap-estado-row">
+                  <EstadoSeg
+                    valor={f.datos?.[colEstado.key] ?? ""}
+                    opciones={colEstado.opciones ?? []}
+                    onPick={(v) => set(f, colEstado.key, v)}
+                    editable={editable}
+                    color
+                  />
+                  {editable && !liberado && total > 0 && pct === 100 && (
+                    <button className="hp-wrap-liberar" onClick={() => set(f, colEstado.key, "Set liberado")}>
+                      Liberar set
+                    </button>
+                  )}
+                </div>
+              )}
+            </div>
+          );
+        })}
+      </div>
+
+      {editable && deptosDisponibles.length > 0 && (
+        <div className="hp-wrap-agregar">
+          <span className="hp-wrap-agregar-label">Agregar checklist de departamento</span>
+          <div className="hp-wrap-agregar-row">
+            {deptosDisponibles.map((depto) => {
+              const accent = WRAP_ACCENT[depto] ?? "var(--acc)";
+              const icono: IconName = WRAP_ICON[depto] ?? "checklist";
+              return (
+                <button
+                  key={depto}
+                  className="hp-wrap-agregar-btn"
+                  style={{ "--wrap-accent": accent } as React.CSSProperties}
+                  onClick={() => agregarDepto(depto)}
+                >
+                  <Icon name={icono} /> {depto}
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      )}
+
+      {filas.length === 0 && !editable && (
+        <div className="hp-tabla-empty">
+          <span className="hex"></span>
+          <p>Sin checklists de wrap todavía.</p>
+        </div>
+      )}
+    </div>
+  );
+}
+
 function PlanDirecto({ columnas, filas, editable, onCrear, onGuardar, onBorrar }: {
   columnas: Columna[]; filas: Fila[]; editable: boolean;
   onCrear: (datos?: Record<string, string>) => void;
