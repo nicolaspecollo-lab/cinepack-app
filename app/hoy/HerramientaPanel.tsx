@@ -209,6 +209,7 @@ function tablaTieneVistaBespoke(id: string): boolean {
     id === "maq-efectos-especiales-maq" ||
     PLANO_BOARD_IDS.has(id) ||
     PENDIENTES_BOARD_IDS.has(id) ||
+    AVISOS_CITACION_BOARD_IDS.has(id) ||
     FICHA_EQUIPO_IDS.has(id) ||
     AGENDA_DIA_IDS.has(id) ||
     CONTINUIDAD_PERSONAJE_IDS.has(id) ||
@@ -264,7 +265,9 @@ function tablaTieneVistaBespoke(id: string): boolean {
     id === "dist-festivales" ||
     id === "mo-cal-publicaciones" ||
     id === "mo-memoria" ||
-    id === "prod-tareas-admin"
+    id === "prod-tareas-admin" ||
+    id === "gen-checklist-wrap" ||
+    id === "foto-dit-backup"
   );
 }
 
@@ -917,6 +920,19 @@ function HerramientaData({
         )}</VistaConEjemplos>
       )}
 
+      {herramienta.tipo === "tabla" && AVISOS_CITACION_BOARD_IDS.has(herramienta.id) && (
+        <VistaConEjemplos ejemplos={EJ_AVISOS_CITACION} filas={filas} editable={editable} onCrear={crearFila}>{(fs, ed) => (
+        <AvisoCitacionBoard
+          columnas={[...(herramienta.columnas ?? []), ...extraCols]}
+          filas={fs}
+          editable={ed}
+          onCrear={() => crearFila({})}
+          onGuardar={guardarFila}
+          onBorrar={borrarFila}
+        />
+        )}</VistaConEjemplos>
+      )}
+
       {herramienta.tipo === "tabla" && herramienta.id === "luz-generador" && (
         <VistaConEjemplos ejemplos={EJ_GENERADOR} filas={filas} editable={editable} onCrear={crearFila}>{(fs, ed) => (
         <ControlGenerador
@@ -948,7 +964,7 @@ function HerramientaData({
         <AgendaDia
           columnas={[...(herramienta.columnas ?? []), ...extraCols]}
           filas={filas}
-          editable={editable}
+          editable={herramienta.id === "gen-agenda-confirmaciones" ? false : editable}
           departamento={departamento}
           herramientaId={herramienta.id}
           ejemplos={EJEMPLOS_POR_ID[herramienta.id]}
@@ -1171,6 +1187,8 @@ function HerramientaData({
           columnas={[...(herramienta.columnas ?? []), ...extraCols]}
           filas={fs}
           editable={ed}
+          departamento={departamento}
+          herramientaId={herramienta.id}
           onCrear={() => crearFila({})}
           onGuardar={guardarFila}
           onBorrar={borrarFila}
@@ -1541,6 +1559,30 @@ function HerramientaData({
           departamento={departamento}
           herramientaId={herramienta.id}
           onCrear={(datos) => crearFila(datos ?? {})}
+          onGuardar={guardarFila}
+          onBorrar={borrarFila}
+        />
+      )}
+
+      {herramienta.tipo === "tabla" && herramienta.id === "gen-checklist-wrap" && (
+        <WrapBoard
+          columnas={[...(herramienta.columnas ?? []), ...extraCols]}
+          filas={filas}
+          editable={editable}
+          onCrear={(datos) => crearFila(datos ?? {})}
+          onGuardar={guardarFila}
+          onBorrar={borrarFila}
+        />
+      )}
+
+      {herramienta.tipo === "tabla" && herramienta.id === "foto-dit-backup" && (
+        <DitBackupBoard
+          columnas={[...(herramienta.columnas ?? []), ...extraCols]}
+          filas={filas}
+          editable={editable}
+          departamento={departamento}
+          herramientaId={herramienta.id}
+          onCrear={() => crearFila({})}
           onGuardar={guardarFila}
           onBorrar={borrarFila}
         />
@@ -2814,6 +2856,277 @@ function PendientesBoard({
   );
 }
 
+// ---- Tablero de avisos y confirmaciones de citación (Asistencia de dirección) ----
+// Objeción del comité (ronda 1, 25/11): esto es un log de notificaciones
+// operativas por destinatario con estado de lectura/confirmación, no una
+// planilla de conceptos/montos — no corresponde la tabla genérica. La
+// pregunta real que la 1AD necesita responder de un vistazo es "¿a quién le
+// mandé qué, y quién me confirmó?". De los 3 patrones evaluados (tarjetas
+// sueltas con badge, feed cronológico agrupado por destinatario, tablero de
+// 3 columnas por estado) se elige el tablero: el estado de confirmación YA
+// es la columna "estado" del dato real (Pendiente/No leído/Confirmado), así
+// que un kanban de 3 columnas responde la pregunta sin un clic extra — ver
+// cuántos avisos siguen sin confirmar es tan importante como ver cuáles ya
+// están. Agrupar por destinatario (la otra opción) obliga a abrir cada
+// grupo para saber si algo quedó pendiente; acá se ve en la columna misma.
+const AVISOS_CITACION_BOARD_IDS = new Set(["dir-control-horarios"]);
+
+// Orden fijo del flujo real de un aviso (no el orden en que se declaran las
+// opciones en herramientas.ts): se manda → puede quedar sin leer → se
+// confirma. "No leído" antes de "Confirmado" porque es un estado peor, no
+// mejor, aunque alfabéticamente caiga después.
+const AVISO_ESTADO_ORDEN = ["Pendiente", "No leído", "Confirmado"];
+
+const AVISO_CANAL_ICONO: Record<string, IconName> = {
+  WhatsApp: "message",
+  Llamada: "phone",
+  Presencial: "users",
+  Callsheet: "file-text",
+};
+const AVISO_CANAL_TONO: Record<string, string> = {
+  WhatsApp: "var(--lime)",
+  Llamada: "var(--cyan)",
+  Presencial: "var(--amber)",
+  Callsheet: "var(--violet)",
+};
+
+// Hash determinístico simple (destinatario → color de avatar), mismo
+// mecanismo que NotasEnsayoPanel: el mismo destinatario siempre cae en el
+// mismo color, nunca uno al azar en cada render.
+function hashAvatar(nombre: string): number {
+  let h = 0;
+  for (let i = 0; i < nombre.length; i++) h = (h * 31 + nombre.charCodeAt(i)) >>> 0;
+  return h;
+}
+function inicialesDe(nombre: string): string {
+  const partes = nombre.trim().split(/\s+/).filter(Boolean);
+  if (partes.length === 0) return "?";
+  if (partes.length === 1) return partes[0].slice(0, 2).toUpperCase();
+  return (partes[0][0] + partes[partes.length - 1][0]).toUpperCase();
+}
+
+function AvisoCitacionBoard({
+  columnas,
+  filas,
+  editable,
+  onCrear,
+  onGuardar,
+  onBorrar,
+}: {
+  columnas: Columna[];
+  filas: Fila[];
+  editable: boolean;
+  onCrear: () => void;
+  onGuardar: (id: string, datos: Record<string, string>, filaActual?: Fila) => void;
+  onBorrar: (id: string) => void;
+}) {
+  const t = useTranslations("hp");
+  const [abiertaId, setAbiertaId] = useState<string | null>(null);
+
+  const colEstado = columnas.find((c) => c.key === "estado_confirmacion")!;
+  const colCanal = columnas.find((c) => c.key === "canal")!;
+
+  function set(f: Fila, key: string, v: string) {
+    const yaConfirmado = (f.datos?.estado_confirmacion ?? "Pendiente") === "Confirmado";
+    onGuardar(f.id, { ...f.datos, [key]: v }, f);
+    if (key === "estado_confirmacion" && v === "Confirmado" && !yaConfirmado) {
+      registrarEnAgenda(f);
+    }
+  }
+
+  // Pedido de Nico (26/11): al confirmarse un aviso de citación, el evento
+  // queda registrado solo, con fecha/hora y explicación, en la agenda
+  // general del destinatario — sin que nadie tenga que anotarlo a mano.
+  // No bloquea ni revierte el guardado del aviso si falla (es un registro
+  // derivado, nunca la fuente de verdad del aviso en sí).
+  async function registrarEnAgenda(f: Fila) {
+    const projectId = localStorage.getItem("cinepack-proyecto-id");
+    if (!projectId) return;
+    const d = f.datos ?? {};
+    const ahora = new Date();
+    try {
+      const supabase = createClient();
+      const { data: { user } } = await supabase.auth.getUser();
+      await supabase.from("herramienta_filas").insert({
+        project_id: projectId,
+        departamento: "General",
+        herramienta_id: "gen-agenda-confirmaciones",
+        datos: {
+          fecha: ahora.toISOString().slice(0, 10),
+          hora: ahora.toTimeString().slice(0, 5),
+          origen_herramienta: "Aviso de citación (Asistencia de dirección)",
+          destinatario: d.destinatario || "Sin destinatario",
+          explicacion: d.mensaje ? `Confirmó: "${d.mensaje}"` : "Confirmó el aviso de citación.",
+        },
+        orden: Math.floor(Date.now() / 1000),
+        registro: [],
+        visionado_por: [],
+        created_by: user?.id ?? null,
+        autor_nombre: "Sistema",
+        editor_nombre: "Sistema",
+      });
+    } catch (e) {
+      console.error("[agenda debug catch]", e);
+    }
+  }
+
+  function fechaHora(iso: string): string {
+    if (!iso) return "sin fecha";
+    const d = new Date(iso);
+    if (Number.isNaN(d.getTime())) return iso;
+    return d.toLocaleString("es-ES", { day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit" });
+  }
+
+  // Rebote de Nico (26/11, ronda 2): "mejorá el diseño de las tarjetas de
+  // citación" — agrega una señal de urgencia real (horas sin confirmar),
+  // no solo cosmética: es justo la información que la 1ª asistencia de
+  // dirección necesita para decidir a quién reclamarle primero.
+  function horasSinConfirmar(iso: string): number | null {
+    if (!iso) return null;
+    const d = new Date(iso);
+    if (Number.isNaN(d.getTime())) return null;
+    return (Date.now() - d.getTime()) / 3_600_000;
+  }
+
+  function Tarjeta(f: Fila) {
+    const d = f.datos ?? {};
+    const destinatario = d.destinatario || "Sin destinatario";
+    const estado = d.estado_confirmacion || "Pendiente";
+    const canal = d.canal || "";
+    const abierta = abiertaId === f.id;
+    const h = hashAvatar(destinatario);
+    return (
+      <div className={`avc-card tono-${estadoTono(estado)}`} key={f.id}>
+        <button className="avc-card-head" onClick={() => setAbiertaId(abierta ? null : f.id)}>
+          <span className="avc-avatar-ring">
+            <span className="avc-avatar" style={{ background: `hsl(${h % 360},46%,32%)`, color: `hsl(${h % 360},70%,86%)` }}>
+              {inicialesDe(destinatario)}
+            </span>
+          </span>
+          <span className="avc-card-id">
+            <span className="avc-card-dest">{destinatario}</span>
+            <span className="avc-card-fecha"><Icon name="clock" size={11} /> {fechaHora(d.fecha_envio)}</span>
+          </span>
+          {canal && (
+            <span className="avc-canal-badge" style={{ color: AVISO_CANAL_TONO[canal] ?? "var(--muted)", borderColor: AVISO_CANAL_TONO[canal] ?? "var(--line)" }}>
+              <Icon name={AVISO_CANAL_ICONO[canal] ?? "message"} size={12} /> {canal}
+            </span>
+          )}
+          <Icon name={abierta ? "chevron-up" : "chevron-down"} size={13} className="avc-chev" />
+        </button>
+
+        <p className="avc-mensaje" title={d.mensaje ? undefined : "Sin mensaje"}>
+          {d.mensaje ? d.mensaje.replace(/<[^>]*>/g, "") : "Sin mensaje"}
+        </p>
+
+        {estado === "Confirmado" && d.confirmado_por ? (
+          <span key={`${f.id}-${estado}`} className="avc-confirmado-pill avc-pop">
+            <Icon name="check" size={12} /> Confirmó {d.confirmado_por}
+          </span>
+        ) : (() => {
+          const horas = horasSinConfirmar(d.fecha_envio);
+          if (horas === null || horas < 2) return null;
+          const dias = horas / 24;
+          const texto = dias >= 1 ? `${Math.floor(dias)}d sin confirmar` : `${Math.floor(horas)}h sin confirmar`;
+          return (
+            <span className={`avc-urgencia-pill ${horas >= 24 ? "avc-urgencia-alta" : ""}`}>
+              <Icon name="alert-triangle" size={12} /> {texto}
+            </span>
+          );
+        })()}
+
+        {abierta && (
+          <div className="avc-body">
+            {editable ? (
+              <>
+                <label className="avc-field">
+                  <span>Aviso / mensaje</span>
+                  <textarea rows={3} defaultValue={d.mensaje ?? ""} onBlur={(e) => set(f, "mensaje", e.target.value)} />
+                </label>
+                <label className="avc-field">
+                  <span>Destinatario o departamento</span>
+                  <input defaultValue={d.destinatario ?? ""} onBlur={(e) => set(f, "destinatario", e.target.value)} />
+                </label>
+                <label className="avc-field">
+                  <span>Fecha y hora de envío</span>
+                  <input type="datetime-local" defaultValue={(d.fecha_envio ?? "").slice(0, 16)} onBlur={(e) => set(f, "fecha_envio", e.target.value)} />
+                </label>
+                <label className="avc-field avc-field-seg">
+                  <span>Canal</span>
+                  <EstadoSeg valor={d.canal ?? ""} opciones={colCanal.opciones ?? []} onPick={(v) => set(f, "canal", v)} editable={editable} chip />
+                </label>
+                <label className="avc-field">
+                  <span>Quién confirmó</span>
+                  <input defaultValue={d.confirmado_por ?? ""} placeholder="Nombre de quién confirmó recepción" onBlur={(e) => set(f, "confirmado_por", e.target.value)} />
+                </label>
+                <button className="cp-btn hp-btn-danger avc-btn-del" onClick={() => onBorrar(f.id)}>
+                  <Icon name="trash" size={13} /> Borrar aviso
+                </button>
+              </>
+            ) : (
+              <>
+                {d.destinatario && <p className="avc-ro"><b>Destinatario:</b> {d.destinatario}</p>}
+                {d.confirmado_por && <p className="avc-ro"><b>Confirmó:</b> {d.confirmado_por}</p>}
+              </>
+            )}
+          </div>
+        )}
+
+        {editable && (
+          <label className="avc-mover-wrap">
+            <span className="avc-mover-label">Mover a</span>
+            <EstadoSeg valor={estado} opciones={AVISO_ESTADO_ORDEN} onPick={(v) => set(f, "estado_confirmacion", v)} editable={editable} chip color />
+          </label>
+        )}
+      </div>
+    );
+  }
+
+  const porEstado = AVISO_ESTADO_ORDEN.map((op) => ({
+    nombre: op,
+    filas: filas
+      .filter((f) => (f.datos?.estado_confirmacion ?? "Pendiente") === op)
+      .sort((a, b) => (b.datos?.fecha_envio ?? "").localeCompare(a.datos?.fecha_envio ?? "")),
+  }));
+
+  if (filas.length === 0) {
+    return (
+      <div className="hp-tabla-empty">
+        <span className="hex"></span>
+        <p>Todavía no enviaste ningún aviso al equipo hoy</p>
+        {editable && <button className="cp-btn cp-btn-acc" onClick={onCrear}>+ Enviar un aviso</button>}
+      </div>
+    );
+  }
+
+  return (
+    <>
+      <div className="avc-board">
+        {porEstado.map((col) => (
+          <div className={`avc-col tono-${estadoTono(col.nombre)}`} key={col.nombre}>
+            <div className="avc-col-head">
+              <span>{col.nombre}</span>
+              <span className="avc-col-count">{col.filas.length}</span>
+            </div>
+            <div className="avc-col-body">
+              {col.filas.length === 0 ? (
+                <p className="avc-col-vacia">Sin avisos en este estado.</p>
+              ) : (
+                col.filas.map(Tarjeta)
+              )}
+            </div>
+          </div>
+        ))}
+      </div>
+      {editable && (
+        <div className="hp-actions">
+          <button className="cp-btn cp-btn-acc" onClick={onCrear}>{t("addRow")}</button>
+        </div>
+      )}
+    </>
+  );
+}
+
 // ---- Línea de tiempo de decorados (Gantt simplificado) ----
 // Construcción de decorados se planifica en paralelo: mientras un set se
 // construye, otro ya se está montando y un tercero se desmonta. Eso es
@@ -3334,7 +3647,7 @@ function FichaEquipo({
 // vestuario son lo mismo en el fondo: "quién viene, a qué hora, para qué".
 // Se lee como una agenda por día, no como filas sueltas — quién es la
 // próxima cita importa más que cualquier otro dato.
-const AGENDA_DIA_IDS = new Set(["maq-calendario-preparacion", "vest-calendario-pruebas", "prod-agenda-coord", "dir-calendario-ensayos", "dir-control-llamadas", "cast-cal-audiciones", "cast-agentes", "rep-citaciones", "rep-agenda-personal", "rep-agenda-personal-principal", "rrhh-control-horas", "sost-energia", "mkt-cal-redes", "mkt-publicaciones-metricas", "mo-cal-editorial", "mo-cobertura-bts", "mo-hoja-rodaje-bts", "mo-redes-metricas", "mo-plan-rodaje-bts"]);
+const AGENDA_DIA_IDS = new Set(["maq-calendario-preparacion", "vest-calendario-pruebas", "prod-agenda-coord", "dir-calendario-ensayos", "dir-control-llamadas", "cast-cal-audiciones", "cast-agentes", "rep-citaciones", "rep-agenda-personal", "rep-agenda-personal-principal", "rrhh-control-horas", "sost-energia", "mkt-cal-redes", "mkt-publicaciones-metricas", "mo-cal-editorial", "mo-cobertura-bts", "mo-hoja-rodaje-bts", "mo-redes-metricas", "mo-plan-rodaje-bts", "gen-agenda-confirmaciones"]);
 
 export function AgendaDia({
   columnas,
@@ -4892,6 +5205,283 @@ const EJ_FIGURACION_INSTR: Ejemplo[] = [
     notas: "Grupo nuevo, primera jornada — hacer ensayo de bloqueo 30 min antes de la hora de rodaje real.",
   },
 ];
+
+// Backup y verificación de material (checksum) — DIT. Rebote real de Nico
+// (28/11): "el aspecto de tabla de celdas me genera rechazo... diseño
+// innovador y revolucionario". Reemplaza la tabla genérica por un panel
+// centrado en lo que un DIT real mira primero: ¿coincide el checksum de
+// cada copia con el origen (sí/no/pendiente), y cuántas copias reales
+// confirmadas tengo contra las 2 mínimas del protocolo 3-2-1 antes de
+// animarme a formatear la tarjeta?
+type DitCopia = { destino?: string; checksum_copia?: string; coincide?: string };
+
+function DitBackupBoard({
+  columnas,
+  filas,
+  editable,
+  departamento,
+  herramientaId,
+  onCrear,
+  onGuardar,
+  onBorrar,
+}: {
+  columnas: Columna[];
+  filas: Fila[];
+  editable: boolean;
+  departamento: string;
+  herramientaId: string;
+  onCrear: () => void;
+  onGuardar: (id: string, datos: Record<string, string>, filaActual?: Fila) => void;
+  onBorrar: (id: string) => void;
+}) {
+  const colSoporte = columnas.find((c) => c.key === "soporte");
+  const colFecha = columnas.find((c) => c.key === "fecha_descarga");
+  const colEscenas = columnas.find((c) => c.key === "escenas");
+  const colTamano = columnas.find((c) => c.key === "tamano_gb");
+  const colChecksumOrigen = columnas.find((c) => c.key === "checksum_origen");
+  const colCopias = columnas.find((c) => c.key === "copias");
+  const colFormateada = columnas.find((c) => c.key === "tarjeta_formateada");
+  const colMhl = columnas.find((c) => c.key === "mhl");
+
+  function set(f: Fila, key: string, v: string) {
+    onGuardar(f.id, { ...f.datos, [key]: v }, f);
+  }
+
+  return (
+    <div className="hp-dit-wrap">
+      <div className="hp-dit-grid">
+        {filas.map((f) => {
+          const copias = parseArr<DitCopia>(f.datos?.[colCopias?.key ?? "copias"]);
+          const okCount = copias.filter((c) => c.coincide === "Sí").length;
+          const badCount = copias.filter((c) => c.coincide === "No").length;
+          const minimoReal = Math.max(2, copias.length);
+          const pct = minimoReal > 0 ? Math.round((okCount / minimoReal) * 100) : 0;
+          const puedeFormatear = okCount >= 2 && badCount === 0;
+          const formateada = f.datos?.[colFormateada?.key ?? "tarjeta_formateada"]?.startsWith("Sí");
+          return (
+            <DitCard
+              key={f.id}
+              f={f}
+              editable={editable}
+              departamento={departamento}
+              herramientaId={herramientaId}
+              colSoporte={colSoporte}
+              colFecha={colFecha}
+              colEscenas={colEscenas}
+              colTamano={colTamano}
+              colChecksumOrigen={colChecksumOrigen}
+              colCopias={colCopias}
+              colMhl={colMhl}
+              copias={copias}
+              okCount={okCount}
+              badCount={badCount}
+              pct={pct}
+              puedeFormatear={puedeFormatear}
+              formateada={!!formateada}
+              onSet={set}
+              onBorrar={onBorrar}
+            />
+          );
+        })}
+      </div>
+
+      {editable && (
+        <button className="hp-dit-add" onClick={onCrear}>
+          <Icon name="plus" /> Agregar tarjeta de backup
+        </button>
+      )}
+
+      {filas.length === 0 && !editable && (
+        <div className="hp-tabla-empty">
+          <span className="hex"></span>
+          <p>Sin backups registrados todavía.</p>
+        </div>
+      )}
+    </div>
+  );
+}
+
+function DitCard({
+  f,
+  editable,
+  departamento,
+  herramientaId,
+  colSoporte,
+  colFecha,
+  colEscenas,
+  colTamano,
+  colChecksumOrigen,
+  colCopias,
+  colMhl,
+  copias,
+  okCount,
+  badCount,
+  pct,
+  puedeFormatear,
+  formateada,
+  onSet,
+  onBorrar,
+}: {
+  f: Fila;
+  editable: boolean;
+  departamento: string;
+  herramientaId: string;
+  colSoporte?: Columna;
+  colFecha?: Columna;
+  colEscenas?: Columna;
+  colTamano?: Columna;
+  colChecksumOrigen?: Columna;
+  colCopias?: Columna;
+  colMhl?: Columna;
+  copias: DitCopia[];
+  okCount: number;
+  badCount: number;
+  pct: number;
+  puedeFormatear: boolean;
+  formateada: boolean;
+  onSet: (f: Fila, key: string, v: string) => void;
+  onBorrar: (id: string) => void;
+}) {
+  const [abierta, setAbierta] = useState(false);
+  const checksumOrigen = f.datos?.[colChecksumOrigen?.key ?? "checksum_origen"] ?? "";
+
+  function setCopias(next: DitCopia[]) {
+    onSet(f, colCopias?.key ?? "copias", JSON.stringify(next));
+  }
+  function addCopia() {
+    setCopias([...copias, { coincide: "Pendiente" }]);
+  }
+  function setCopia(i: number, key: keyof DitCopia, v: string) {
+    setCopias(copias.map((c, idx) => (idx === i ? { ...c, [key]: v } : c)));
+  }
+  function delCopia(i: number) {
+    setCopias(copias.filter((_, idx) => idx !== i));
+  }
+
+  const tono = badCount > 0 ? "bad" : puedeFormatear ? "ok" : "warn";
+
+  return (
+    <div className={`hp-dit-card tono-${tono}${formateada ? " formateada" : ""}`}>
+      <div className="hp-dit-head" onClick={() => setAbierta((v) => !v)}>
+        <span className="hp-dit-icono"><Icon name="cube" /></span>
+        <div className="hp-dit-head-txt">
+          <input
+            className="hp-dit-soporte"
+            defaultValue={f.datos?.[colSoporte?.key ?? "soporte"] ?? ""}
+            placeholder={colSoporte?.label ?? "Soporte"}
+            readOnly={!editable}
+            onClick={(e) => e.stopPropagation()}
+            onBlur={(e) => onSet(f, colSoporte?.key ?? "soporte", e.target.value)}
+          />
+          <span className="hp-dit-meta">
+            {f.datos?.[colFecha?.key ?? "fecha_descarga"] || "sin fecha"} · {f.datos?.[colTamano?.key ?? "tamano_gb"] || "?"} GB
+          </span>
+        </div>
+        {formateada && <span className="hp-dit-badge-formateada"><Icon name="check" /> Formateada</span>}
+        <button className="hp-dit-chevron" title={abierta ? "Colapsar" : "Expandir"}>
+          <Icon name={abierta ? "chevron-up" : "chevron-down"} />
+        </button>
+        {editable && <button className="hp-del" onClick={(e) => { e.stopPropagation(); onBorrar(f.id); }} title="Eliminar">✕</button>}
+      </div>
+
+      <div className="hp-dit-checksum-row">
+        <div className="hp-dit-checksum-origen">
+          <span className="hp-dit-checksum-label"><Icon name="key" /> Origen</span>
+          <code>{checksumOrigen || "— sin checksum —"}</code>
+        </div>
+        <div className="hp-dit-copias-chips">
+          {copias.length === 0 && <span className="hp-dit-sin-copias">Sin copias todavía</span>}
+          {copias.map((c, i) => (
+            <span key={i} className={`hp-dit-chip estado-${c.coincide === "Sí" ? "ok" : c.coincide === "No" ? "bad" : "pend"}`} title={c.destino || "Copia sin destino"}>
+              <Icon name={c.coincide === "Sí" ? "check" : c.coincide === "No" ? "x" : "upload"} />
+              {c.destino || `Copia ${i + 1}`}
+            </span>
+          ))}
+        </div>
+      </div>
+
+      <div className="hp-dit-321">
+        <div className="hp-dit-321-bar"><div className="hp-dit-321-fill" style={{ width: `${Math.min(100, pct)}%` }} /></div>
+        <span className="hp-dit-321-txt">
+          {okCount}/2 copias mínimas verificadas{badCount > 0 ? ` · ${badCount} con mismatch` : ""}
+        </span>
+        {puedeFormatear ? (
+          <span className="hp-dit-ok-formatear"><Icon name="shield" /> Listo para formatear</span>
+        ) : (
+          <span className="hp-dit-no-formatear">No formatear todavía</span>
+        )}
+      </div>
+
+      {abierta && (
+        <div className="hp-dit-detalle">
+          {colEscenas && (
+            <textarea
+              className="hp-dit-escenas"
+              defaultValue={f.datos?.[colEscenas.key] ?? ""}
+              placeholder={colEscenas.label}
+              readOnly={!editable}
+              rows={2}
+              onBlur={(e) => onSet(f, colEscenas.key, e.target.value)}
+            />
+          )}
+          <label className="hp-dit-field">
+            <span>{colChecksumOrigen?.label ?? "Checksum de origen"}</span>
+            <input
+              defaultValue={checksumOrigen}
+              readOnly={!editable}
+              onBlur={(e) => onSet(f, colChecksumOrigen?.key ?? "checksum_origen", e.target.value)}
+            />
+          </label>
+
+          <div className="hp-dit-copias-detalle">
+            <span className="hp-dit-copias-label">Copias verificadas</span>
+            {copias.map((c, i) => (
+              <div className="hp-dit-copia-row" key={i}>
+                <input
+                  placeholder="Destino (disco/LTO/nube)"
+                  defaultValue={c.destino ?? ""}
+                  readOnly={!editable}
+                  onBlur={(e) => setCopia(i, "destino", e.target.value)}
+                />
+                <input
+                  placeholder="Checksum de la copia"
+                  defaultValue={c.checksum_copia ?? ""}
+                  readOnly={!editable}
+                  onBlur={(e) => setCopia(i, "checksum_copia", e.target.value)}
+                />
+                <EstadoSeg
+                  valor={c.coincide ?? ""}
+                  opciones={["Sí", "No", "Pendiente"]}
+                  onPick={(v) => setCopia(i, "coincide", v)}
+                  editable={editable}
+                  chip
+                  color
+                />
+                {editable && <button className="hp-del" onClick={() => delCopia(i)} title="Quitar copia">✕</button>}
+              </div>
+            ))}
+            {editable && <div className="hp-etb-add-line" onClick={addCopia}>+ Agregar copia</div>}
+          </div>
+
+          {colMhl && (
+            <div className="hp-dit-mhl">
+              <span className="hp-dit-mhl-label"><Icon name="file-text" /> {colMhl.label}</span>
+              <ArchivoCell
+                path={f.datos?.[colMhl.key] ?? ""}
+                editable={editable}
+                departamento={departamento}
+                herramientaId={herramientaId}
+                filaId={f.id}
+                colKey={colMhl.key}
+                onSave={(v) => onSet(f, colMhl.key, v)}
+              />
+            </div>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}
 
 function tonoEstadoFiguracion(estado: string): "ok" | "warn" | "bad" | "info" | "neutral" {
   const v = estado.toLowerCase();
@@ -9297,6 +9887,8 @@ function TransporteBoard({
   columnas,
   filas,
   editable,
+  departamento,
+  herramientaId,
   onCrear,
   onGuardar,
   onBorrar,
@@ -9304,6 +9896,8 @@ function TransporteBoard({
   columnas: Columna[];
   filas: Fila[];
   editable: boolean;
+  departamento: string;
+  herramientaId: string;
   onCrear: () => void;
   onGuardar: (id: string, datos: Record<string, string>, filaActual?: Fila) => void;
   onBorrar: (id: string) => void;
@@ -9311,6 +9905,7 @@ function TransporteBoard({
   const t = useTranslations("hp");
   const label = (k: string) => columnas.find((c) => c.key === k)?.label ?? k;
   const colEstado = columnas.find((c) => c.tipo === "estado");
+  const colParadas = columnas.find((c) => c.tipo === "repetible" && c.key === "paradas");
   const colNotas = columnas.find((c) => c.tipo === "largo" && c.key !== "pasajeros");
   const kSalida = columnas.find((c) => c.key === "hora_salida" || c.key === "salida")?.key ?? "hora_salida";
   const kLlegada = columnas.find((c) => c.key === "hora_llegada" || c.key === "llegada")?.key ?? "hora_llegada";
@@ -9337,6 +9932,20 @@ function TransporteBoard({
         <div className="tr-meta">
           <span className="tr-time"><Icon name="clock" size={13} /><input defaultValue={f.datos?.[kSalida] ?? ""} placeholder={label(kSalida)} readOnly={!editable} onBlur={(e) => set(f, kSalida, e.target.value)} /><span className="tr-time-arrow">→</span><input defaultValue={f.datos?.[kLlegada] ?? ""} placeholder={label(kLlegada)} readOnly={!editable} onBlur={(e) => set(f, kLlegada, e.target.value)} /></span>
         </div>
+        {colParadas && (
+          <div className="tr-paradas">
+            <span className="hp-etb-rep-label">{colParadas.label}</span>
+            <EntidadRepetible
+              col={colParadas}
+              valor={f.datos?.[colParadas.key] ?? ""}
+              editable={editable}
+              departamento={departamento}
+              herramientaId={herramientaId}
+              filaId={f.id}
+              onChange={(v) => set(f, colParadas.key, v)}
+            />
+          </div>
+        )}
         <div className="tr-people">
           {hasConductor && <label className="tr-field"><span>{label("conductor")}</span><input defaultValue={f.datos?.conductor ?? ""} readOnly={!editable} onBlur={(e) => set(f, "conductor", e.target.value)} /></label>}
           <label className="tr-field"><span>{label("pasajeros")}</span><input defaultValue={f.datos?.pasajeros ?? ""} readOnly={!editable} onBlur={(e) => set(f, "pasajeros", e.target.value)} /></label>
@@ -11478,6 +12087,68 @@ const EJ_PENDIENTES: Ejemplo[] = [
   { objeto: "Farol de aceite (atrezzo)", descripcion: "Se necesita para la escena 1 del faro.", estado: "Pendiente", prioridad: "Alta" },
   { objeto: "Cuaderno de bitácora", descripcion: "Con nombres tachados, encargado a utilería.", estado: "En proceso", prioridad: "Media" },
 ];
+// Avisos y confirmaciones de citación — contenido rico y variado: varios
+// destinatarios/departamentos reales de un rodaje, mezcla de canales y de
+// estados (confirmado/no leído/pendiente), no un caso pelado de 2-3 filas.
+const EJ_AVISOS_CITACION: Ejemplo[] = [
+  {
+    mensaje: "Cambio de citación: mañana 15/7 el equipo técnico entra 06:00 en vez de 07:00 por el traslado al Faro de Punta Alta (30 min más de viaje). Cámara y eléctricos, por favor confirmar.",
+    destinatario: "Cámara y Eléctricos",
+    fecha_envio: "2026-07-14T19:05",
+    canal: "WhatsApp",
+    estado_confirmacion: "Confirmado",
+    confirmado_por: "Kepa Aguirre (Jefe de cámara)",
+  },
+  {
+    mensaje: "Recordatorio: mañana rodamos en el muelle, exterior. Traer ropa de abrigo, el parte meteorológico anuncia viento fuerte desde las 09:00.",
+    destinatario: "Reparto principal",
+    fecha_envio: "2026-07-14T19:10",
+    canal: "Callsheet",
+    estado_confirmacion: "Confirmado",
+    confirmado_por: "Irene Calvo",
+  },
+  {
+    mensaje: "Se adelanta la hora de maquillaje de Pablo Yagüe a las 05:15 (antes 05:45) por la escena 14 de efectos (herida en la ceja).",
+    destinatario: "Maquillaje/FX",
+    fecha_envio: "2026-07-14T20:02",
+    canal: "Llamada",
+    estado_confirmacion: "Confirmado",
+    confirmado_por: "Marina Sotelo",
+  },
+  {
+    mensaje: "Convocatoria de figuración (8 extras) confirmada para el jueves en la plaza del ayuntamiento, 08:00. Traer vestuario de época según indicación de Arte.",
+    destinatario: "Figuración",
+    fecha_envio: "2026-07-14T20:30",
+    canal: "WhatsApp",
+    estado_confirmacion: "No leído",
+    confirmado_por: "",
+  },
+  {
+    mensaje: "Aviso a Transporte: la furgoneta de 9 plazas sale 20 min antes (05:30) por el cambio de citación de Cámara. Avisar al conductor Sergi Roma.",
+    destinatario: "Transporte",
+    fecha_envio: "2026-07-14T20:45",
+    canal: "Llamada",
+    estado_confirmacion: "No leído",
+    confirmado_por: "",
+  },
+  {
+    mensaje: "Se confirma catering para 32 personas en locación mañana, desayuno 06:30 y almuerzo 13:00. Hay 2 dietas sin gluten (ver lista de Producción).",
+    destinatario: "Catering",
+    fecha_envio: "2026-07-14T21:00",
+    canal: "Presencial",
+    estado_confirmacion: "Pendiente",
+    confirmado_por: "",
+  },
+  {
+    mensaje: "Aviso urgente: la escena 21 (Marta decide quedarse) se mueve del jueves al viernes por disponibilidad de grúa. Dirección de actores, reorganizar el ensayo previsto para el jueves.",
+    destinatario: "Dirección de actores",
+    fecha_envio: "2026-07-14T21:20",
+    canal: "WhatsApp",
+    estado_confirmacion: "Pendiente",
+    confirmado_por: "",
+  },
+];
+
 const EJ_TIMELINE_DEC: Ejemplo[] = [
   { decorado: "Interior del faro", inicio_construccion: "2026-06-20", fin_construccion: "2026-07-01", montaje: "2026-07-10", rodaje: "2026-07-14", desmontaje: "2026-07-16", responsable: "Dir. de arte", estado: "En construcción" },
   { decorado: "Casa de Elsa", inicio_construccion: "2026-07-02", fin_construccion: "2026-07-12", montaje: "2026-07-15", rodaje: "2026-07-16", desmontaje: "2026-07-18", responsable: "Ayudantía de arte", estado: "Pendiente" },

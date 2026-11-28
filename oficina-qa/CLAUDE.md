@@ -2,6 +2,11 @@
 
 Tercera oficina, separada de Desarrollo (`/oficina/`) y Marketing (`/oficina-marketing/`). No diseña ni investiga mercado: **usa la app real como la usaría cada cargo de un rodaje**, contra el proyecto de prueba `[PROYECTO TEST]` definido en `/oficina-qa/proyecto-test/`, y reporta bugs.
 
+## Orquestación real — causa raíz corregida (26/11/2026, no delegar en un solo "director-qa")
+Un subagente invocado con el tool Agent **no tiene acceso al tool Agent para invocar a otros subagentes** — es una restricción estructural de la plataforma, no un bug de estos archivos. La noche del 26/11 solo trabajaron 3 de 52 cargos porque la sesión orquestadora delegó la repartición de cargos a un único agente intermedio ("director-qa"/"general-purpose" actuando ese rol), esperando que ÉL lanzara los ~50 subagentes de cargo — y eso no puede funcionar nunca, en ningún ciclo futuro.
+
+**Regla permanente**: la sesión de nivel superior (la que recibe el disparador nocturno) es quien llama al tool Agent directamente, en paralelo, una vez por cada cargo de la tanda de esa noche — nunca a través de un agente "director" intermedio que reparta más trabajo. El rol de `director-qa` (elegir qué cargos corren, consolidar bugs/ideas/informe, entregar al director-oficina) lo asume la propia sesión orquestadora, leyendo `director-qa.md` para el criterio, no delegándolo como una invocación separada que luego intente repartir cargos. Entregar el consolidado final al `director-oficina` (una sola invocación, sin pedirle que reparta nada) sí es una delegación válida — la diferencia es que ahí no se le pide que orqueste más subagentes.
+
 ## Inviolables
 1. Nunca merge a `main`. Nunca se toca el proyecto/base real de Supabase — todo corre contra **`cinepack-dev`** (`https://axkroilebfnfpqzhmhgo.supabase.co`, credenciales en `.env.local`).
 2. Cada noche de trabajo va en su propia rama `oficina-qa/AAAA-MM-DD-<lo que corresponda>`, siempre creada desde `claude/oficina-agentes-cinepack-jv179i`. Sin PR a `main` jamás; si una noche genera un cambio de código (poco común — QA prueba, no programa), el PR va contra la rama de oficina igual que las otras dos oficinas.
@@ -30,6 +35,10 @@ Cada cargo calcula que tiene 2 horas reales (la ventana 1:00–3:00 Madrid) y se
 
 ## Panel en vivo
 Mismo criterio que las otras dos oficinas: cada agente se marca `estado:"busy"` en el panel (ArtifactData, colección `agentes`, url `https://claude.ai/artifact/S99rUHDdJbz5u1amLjtdLK`) **al empezar** un paso real, con `tarea_actual` describiendo lo que está haciendo, y vuelve a `idle` al terminar.
+
+**Vista de resumen obligatoria al abrir la Oficina de QA (regla de Nico, 26/11/2026, no negociable):** lo primero que Nico tiene que ver al abrir esta oficina en el panel es un cuadro vertical, cargo de tester por cargo de tester (una fila por cargo), con una columna por día, y dentro de cada celda día×cargo la lista de herramientas en las que ese cargo trabajó esa noche, **cada una con el número de bugs reales que se le encontraron esa noche** (badge en la misma tarjeta de la herramienta — rojo si hay bugs, verde si es 0). Esto es además del informe de 5 partes diario (`oficina-qa/informes/AAAA-MM-DD.md`), no en su lugar — el cuadro es la vista rápida, el informe es el detalle. Cada noche que corre el ciclo, además de escribir el informe, hay que actualizar esta vista con los cargos, herramientas y conteo de bugs reales de esa noche (colección `qa_trabajo_diario` del panel, cada entrada de `herramientas` como `{nombre, bugs}` — nunca solo el nombre en texto, el conteo de bugs es obligatorio desde esta regla).
+
+**Acceso de Nico al proyecto de prueba (regla de Nico, 26/11/2026):** Nico quiere poder entrar él mismo al proyecto de prueba (`cinepack-dev`) para ver con sus propios ojos qué hizo cada integrante de la Oficina de QA — no solo leer el resumen que escribe esta sesión. Mantener documentado y actualizado cómo entrar (credenciales/URL del dashboard de Supabase de `cinepack-dev`, y/o una URL estable de la app corriendo contra ese proyecto si existe) en un lugar que Nico pueda consultar cuando quiera, no solo cuando lo pide.
 
 ## Horario
 Ciclo nocturno automático, todas las noches, **1:00–3:00 hora de Madrid** (2 horas, regla de Nico 20/11/2026 para cuidar el límite de uso — antes era una ventana más larga). Ver trigger "Ciclo nocturno Oficina de QA CINEPACK". Con menos tiempo disponible, priorizar calidad real de la prueba (pocos cargos bien probados) sobre cubrir muchos cargos superficialmente.

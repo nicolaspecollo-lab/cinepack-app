@@ -17,3 +17,25 @@ Nico dio Corte (main=true, migraciones=true, deploy=true) para "Continuidad foto
 
 ## Hallazgo real y corrección: PR #16 nunca se había mergeado (25/11/2026)
 El comité de calidad, al revisar "Avisos y confirmaciones de citación al equipo" (dir-control-horarios), encontró que el código real en `app/herramientas.ts` seguía siendo el placeholder vacío original ("Control de horarios y avisos al equipo", checklist) y no la tabla de 6 columnas que el dossier describía. Investigado: PR #16 (ciclo 22/11, incluye también prod-tareas-admin y prod-checklist-vehiculos) seguía abierto en borrador desde el 22/11, nunca mergeado a jv179i — un paso que debí haber verificado yo mismo hace días. Actualizada la rama contra el jv179i actual (merge `e5270a1`, 2 conflictos menores resueltos: backlog.md por concatenación, HerramientaPanel.tsx por el fix global de hint que ya reemplaza la exclusión puntual), `tsc`/`next build` limpios, pusheado y mergeado a `jv179i` (commit `460e708`).
+
+## Merge dir-control-horarios-1ad a jv179i (25/11/2026)
+Nico calificó "Control de horarios y avisos (1AD)" con "Cumple". PR #18 mergeado a jv179i (commit 58084e1) sin más trámite, según la regla de merge automático en Cumple/Supera.
+
+## Corte masivo: 4 herramientas a main real (25/11/2026)
+Nico dio Corte explícito (main=true, migraciones=true, deploy=true) para las 4 herramientas rediseñadas hoy, y pidió el paquete completo para pasarlo al desarrollador del Corte final. Ejecutado:
+- dir-control-horarios-1ad → main commit `4e15f6c`
+- ej-gestion-documental → main commit `7793068`
+- prod-checklist-vehiculos → main commit `0e8b29b`
+- prod-tareas-admin → main commit `7ff58ae`
+
+Las 4 verificadas con `tsc --noEmit`/`next build --webpack` limpios antes de pushear, patch aislado a los archivos de producto (nunca la rama de oficina completa). Ninguna necesita migración SQL. Diffs completos entregados a Nico por SendUserFile. `corte_ejecutado:false`, `corte_estado_final:"pendiente_de_corte_final"` en las 4 — falta solo la confirmación explícita de Nico de que el deploy quedó hecho.
+
+## 26/11/2026 16:30 — Corte final confirmado por Nico (5 herramientas)
+Nico confirmó explícitamente en el chat que ya hizo el deploy de `main` a producción. Se marca `corte_ejecutado:true` en el panel para las 5 entregas que estaban en `pendiente_de_corte_final`, ninguna con migración pendiente:
+- Continuidad fotográfica (commit `d4c81c6`)
+- Control de horarios y avisos 1AD (commit `4e15f6c`)
+- Gestión documental administrativa (commit `7793068`)
+- Checklist de vehículos (commit `0e8b29b`)
+- Tareas administrativas diarias (commit `7ff58ae`)
+
+Todas pasan a la columna "App" del panel. Autorizado por Nico vía confirmación directa en el chat — alcance: deploy confirmado, Corte en dos tiempos completo.
