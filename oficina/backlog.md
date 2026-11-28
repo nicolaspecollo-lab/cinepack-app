@@ -2,6 +2,9 @@
 
 Orden de trabajo. Objetivo: 2 expedientes completos al día; si no alcanzan el nivel exigido, 1 o ninguno (sección 1.4 de las reglas).
 
+## Actualizado 26/11/2026 — `rep-notas-preparacion` entregado
+Código ya existía de una pasada del 25/11 sin dossier/QA; hoy se completó el proceso (dossier de 11 secciones, tsc/build limpios, wiring verificado por código) — ver `oficina/expedientes/2026-11-25_reparto_notas-preparacion/`. **Bloqueo real documentado, no fabricado**: no hay cuenta de prueba con cargo "Reparto principal" en `oficina-qa/cargos.md`, y el registro público de la app está cerrado — QA de interacción real queda pendiente hasta que se cree esa cuenta (recomendado para la próxima noche de QA). Pendiente de tu calificación en el panel con esta limitación explícita. **Actualización 28/11:** ronda 2 rediseñó la vista de detalle por personaje; calificada Supera las expectativas, ya mergeada.
+
 ## Actualizado 26/11/2026 — `rep-instrucciones-figuracion` entregado
 De `checklist` vacío a tabla real de 10 columnas (jornada, escena, grupo, punto de encuentro, hora, vestuario/atrezzo, instrucciones de escena, contacto, estado), con 3 filas de ejemplo del proyecto de prueba — ver `oficina/expedientes/2026-11-26_reparto_instrucciones-figuracion/`. `tsc`/`build` limpios. **Bloqueo real documentado, no fabricado**: no hay cuenta de prueba con cargo "Figuración" en `oficina-qa/cargos.md` y el registro público está cerrado — mismo bloqueo que `rep-notas-preparacion` (entregado hoy mismo), recomendado resolver ambos juntos en la próxima noche de QA. Pendiente de tu calificación con esta limitación explícita. **Actualización 28/11:** ronda 3 corrigió el wiring de columnas y le dio identidad visual propia; calificada Cumple, ya mergeada.
 

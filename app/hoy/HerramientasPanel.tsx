@@ -15,6 +15,8 @@ import MoodboardFotoPanel from "./MoodboardFotoPanel";
 import { MOODBOARD_FOTO_HERRAMIENTA_ID } from "./moodboardFotoFilas";
 import NotasEnsayoPanel from "./NotasEnsayoPanel";
 import { NOTAS_ENSAYO_HERRAMIENTA_ID } from "./notasEnsayoFilas";
+import RepNotasPreparacionPanel from "./RepNotasPreparacionPanel";
+import { REP_PREP_HERRAMIENTA_ID } from "./repNotasPreparacionFilas";
 import ControlHorarios1ADPanel from "./ControlHorarios1ADPanel";
 import { CONTROL_HORARIOS_1AD_HERRAMIENTA_ID } from "./controlHorarios1adFilas";
 import EspacioTrabajoPanel from "./EspacioTrabajoPanel";
@@ -373,6 +375,7 @@ export default function HerramientasPanel({
     const esMoodboard = abierta.id === MOODBOARD_HERRAMIENTA_ID;
     const esMoodboardFoto = abierta.id === MOODBOARD_FOTO_HERRAMIENTA_ID;
     const esNotasEnsayo = abierta.id === NOTAS_ENSAYO_HERRAMIENTA_ID;
+    const esRepNotasPreparacion = abierta.id === REP_PREP_HERRAMIENTA_ID;
     const esControlHorarios1AD = abierta.id === CONTROL_HORARIOS_1AD_HERRAMIENTA_ID;
     return (
       <div className="hp-open">
@@ -435,6 +438,14 @@ export default function HerramientasPanel({
             editable={
               seccion === "cargo" &&
               (!!isAdmin || cargo === "Dirección de actores" || (!!cargo && cargo === cargoJefe))
+            }
+          />
+        ) : esRepNotasPreparacion ? (
+          <RepNotasPreparacionPanel
+            fullName={fullName}
+            editable={
+              seccion === "cargo" &&
+              (!!isAdmin || cargo === "Reparto principal" || (!!cargo && cargo === cargoJefe))
             }
           />
         ) : esControlHorarios1AD ? (
