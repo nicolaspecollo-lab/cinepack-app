@@ -2,6 +2,9 @@
 
 Orden de trabajo. Objetivo: 2 expedientes completos al día; si no alcanzan el nivel exigido, 1 o ninguno (sección 1.4 de las reglas).
 
+## Posible bug nuevo encontrado al generar el PDF del fix de overtime 1AD (28/11/2026, no confirmado todavía)
+Al editar "Wrap real" en una fila de setup **recién creada** con "Agregar setup/citación" (Control de horarios 1AD), el valor tecleado se ve correctamente en pantalla pero no persiste tras recargar — el campo vuelve a quedar vacío. En filas ya existentes (sembradas de antes) el mismo campo persiste sin problema y el cálculo de `delta_minutos`/`overtime` funciona perfecto. Hipótesis: condición de carrera entre la creación de la fila (que necesita un roundtrip al servidor para el id real) y una edición inmediata siguiente sobre esa misma fila. No reconfirmado una segunda vez todavía — anotar como "intermitente, no confirmado" hasta que QA lo reproduzca de nuevo. No bloqueante para el fix de overtime (que ya funciona en filas existentes, verificado con PDF real).
+
 ## Candidata prioritaria para la próxima tanda de QA (regla de Nico, 28/11/2026)
 Al calificar "Memoria de RRHH" como Cumple (ronda 2, componente propio `MemoriaRrhhTimeline`), Nico pidió explícitamente "forzarla con los tester a ver cómo podemos mejorarla" — priorizar `rrhh-memoria` (cuenta `qa.rrhh-direccion4@mailinator.com`, recordar corregir temporalmente el cargo a "Dirección de RRHH" si quedó desviado de una prueba anterior) en la próxima tanda de QA, antes que otros cargos sin pedido explícito.
 
