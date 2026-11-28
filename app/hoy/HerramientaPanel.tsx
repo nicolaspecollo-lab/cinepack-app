@@ -4839,7 +4839,7 @@ const EJ_FIGURACION_INSTR: Ejemplo[] = [
     punto_reunion: "Carpa de figuración, acceso norte",
     num_figurantes: "25",
     confirmados: "25",
-    estado: "Listo para rodar",
+    estado: "Listo",
     vestuario: "Ropa de calle de época, tonos tierra/gris oscuro. Sin estampados, sin logos visibles, sin relojes ni gafas modernas. Abrigo si hace frío (vestuario lo provee).",
     posicion: "Ocupan las 6 filas centrales de la plaza, de cara al estrado. Las primeras 2 filas son los figurantes destacados (ver grupo \"Primera fila — reacciones\"). Marca de pie con cinta gris en el suelo, no moverse de la marca hasta la claqueta de corte.",
     movimiento: "Al grito del orador (línea del guion \"¡Esto no puede seguir así!\") giran la cabeza hacia la izquierda y murmuran entre sí 3-4 segundos. No aplaudir, no levantar las manos salvo indicación directa de 2ª asistencia en el momento.",
@@ -4854,7 +4854,7 @@ const EJ_FIGURACION_INSTR: Ejemplo[] = [
     punto_reunion: "Carpa de figuración, acceso norte",
     num_figurantes: "6",
     confirmados: "4",
-    estado: "Instrucciones enviadas",
+    estado: "Enviadas",
     vestuario: "Igual que el grupo general, pero sin sombrero (necesitamos ver la cara en primer plano). Vestuario ya fue a prueba el 28/11 — llevar la misma prenda asignada en el perchero con su nombre.",
     posicion: "Primeras 2 filas, posiciones marcadas A1 a A6 en el plano de planta (ver desglose de ADD). Cuerpo ligeramente girado hacia el estrado, nunca de espaldas a cámara 1.",
     movimiento: "Reacción individual dirigida por el director en el momento (no ensayar gesto propio). Mantenerse en silencio hasta la señal.",
@@ -4869,7 +4869,7 @@ const EJ_FIGURACION_INSTR: Ejemplo[] = [
     punto_reunion: "Vestuario — tienda de atrezzo militar",
     num_figurantes: "8",
     confirmados: "8",
-    estado: "Confirmado en plató",
+    estado: "Confirmado",
     vestuario: "Uniforme de guardia de atrezzo (ya numerado por talla en la tienda). Casco puesto siempre en cámara, correa cerrada. Lanza de atrezzo según el peso real — avisar si alguien no puede sostenerla 2h.",
     posicion: "Flancos este y oeste de la plaza, en fila de a dos, de espaldas al muro. No bloquear la salida de emergencia marcada en el suelo.",
     movimiento: "Postura estática de firmes durante todo el discurso. Solo se mueven si 1AD da la orden de \"dispersar a la multitud\" en la segunda mitad de la escena.",
@@ -4884,7 +4884,7 @@ const EJ_FIGURACION_INSTR: Ejemplo[] = [
     punto_reunion: "Plaza mayor, puesto de producción",
     num_figurantes: "18",
     confirmados: "9",
-    estado: "Pendiente de preparar",
+    estado: "Por preparar",
     vestuario: "Mitad tenderos (mandil de trabajo + manchas de atrezzo) / mitad compradores (ropa de calle de época, cesta o bolsa de tela que entrega Attrezzo).",
     posicion: "Tenderos fijos en los 6 puestos ya montados (ver plano de Arte). Compradores circulan en bucle por el pasillo central, sin cruzar el eje de cámara marcado con cinta roja.",
     movimiento: "Circulación continua en bucle de fondo, ritmo natural de mercado — nunca mirar a cámara, nunca detenerse frente al objetivo.",
@@ -4981,6 +4981,8 @@ function InstruccionesFiguracionBoard({
                 const conf = parseInt(val(f, colConf), 10) || 0;
                 const pct = num > 0 ? Math.min(100, Math.round((conf / num) * 100)) : 0;
 
+                const ringR = 15.5;
+                const ringC = 2 * Math.PI * ringR;
                 return (
                   <div
                     className={`hp-figu-card tono-${tono}${abierto ? " on" : ""}`}
@@ -4993,7 +4995,26 @@ function InstruccionesFiguracionBoard({
                       aria-expanded={abierto}
                     >
                       <div className="hp-figu-cardhead-top">
-                        <span className="hp-figu-nombre">{val(f, colGrupo) || t("noTitle")}</span>
+                        <div className="hp-figu-ring" role="img" aria-label={`${conf} de ${num} confirmaron recepción`}>
+                          <svg viewBox="0 0 36 36">
+                            <circle className="hp-figu-ring-bg" cx="18" cy="18" r={ringR} />
+                            <circle
+                              className="hp-figu-ring-fill"
+                              cx="18" cy="18" r={ringR}
+                              strokeDasharray={`${ringC}`}
+                              strokeDashoffset={`${ringC * (1 - pct / 100)}`}
+                            />
+                          </svg>
+                          <span className="hp-figu-ring-txt">{num > 0 ? `${conf}/${num}` : "—"}</span>
+                        </div>
+                        <div className="hp-figu-cardhead-info">
+                          <span className="hp-figu-nombre">{val(f, colGrupo) || t("noTitle")}</span>
+                          <div className="hp-figu-meta">
+                            <span className="hp-figu-escena">{val(f, colEscena) || "—"}</span>
+                            <span className="hp-figu-hora"><Icon name="clock" /> {val(f, colHora) || "—"}</span>
+                          </div>
+                        </div>
+                        <span className="hp-figu-badge-estado">{estado || "—"}</span>
                         {editable && !esGhost(f) && (
                           <span
                             className="hp-del"
@@ -5009,15 +5030,6 @@ function InstruccionesFiguracionBoard({
                           </span>
                         )}
                         <Icon name={abierto ? "chevron-up" : "chevron-down"} />
-                      </div>
-                      <div className="hp-figu-meta">
-                        <span className="hp-figu-escena">{val(f, colEscena) || "—"}</span>
-                        <span className="hp-figu-hora"><Icon name="clock" /> {val(f, colHora) || "—"}</span>
-                        <span className="hp-figu-badge-estado">{estado || "—"}</span>
-                      </div>
-                      <div className="hp-figu-progreso">
-                        <div className="hp-figu-bar"><div className="hp-figu-bar-fill" style={{ width: `${pct}%` }} /></div>
-                        <span className="hp-figu-progreso-txt"><Icon name="users" /> {conf}/{num} confirmaron recepción</span>
                       </div>
                       {!abierto && colVestuario && val(f, colVestuario) && (
                         <p className="hp-figu-preview">{val(f, colVestuario)}</p>

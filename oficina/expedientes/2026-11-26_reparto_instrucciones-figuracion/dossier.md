@@ -65,23 +65,39 @@ escena por jornada — se gestiona dentro de la hoja de llamada general sin
 el detalle operativo que este cargo necesita (vestuario específico, qué
 hacer exactamente en el bloque de la escena).
 
-## 6. Propuesta
+## 6. Propuesta (ronda 3, 28/11/2026 — rebote "le falta un poco")
 
-Tabla de 10 columnas, una fila por grupo de figuración y jornada:
-`jornada` (fecha), `escena` (número/nombre), `grupo` (nombre del grupo de
-figurantes), `cantidad` (número de personas), `punto_encuentro`,
-`hora_citacion`, `vestuario_requerido` (texto largo), `instrucciones_escena`
-(texto largo: qué hacen exactamente en el bloque), `contacto_responsable`,
-`estado` (Pendiente/Confirmado/Cancelado/Completado).
+Nico pidió ver el detalle real al abrir cada tarjeta y objetó que el
+diseño "parece una herramienta base más". Investigando el pedido se
+encontró que **el panel bespoke con detalle expandible ya existía en el
+código** (`InstruccionesFiguracionBoard`, con `abiertoId`/vista de
+detalle al tocar la tarjeta) pero nunca se había mostrado en una captura,
+y además tenía un bug de wiring real: las columnas definidas en
+`app/herramientas.ts` (`cantidad`, `punto_encuentro`,
+`vestuario_requerido`, `instrucciones_escena`, `contacto_responsable`) no
+coincidían con las claves que el componente realmente lee
+(`num_figurantes`, `punto_reunion`, `vestuario`, `posicion`,
+`movimiento`, `foto_referencia`, `notas`) — por eso campos como "Nº de
+figurantes"/"Confirmados" quedaban siempre vacíos pese a que el dato
+existía en el ejemplo. Corregido: las 13 columnas reales ahora son
+`jornada`, `grupo`, `escena`, `hora_citacion`, `punto_reunion`,
+`num_figurantes`, `confirmados`, `estado`, `vestuario`, `posicion`
+(dónde se colocan/marcas de plató), `movimiento` (qué hacen en la
+escena), `foto_referencia` (archivo) y `notas`.
 
-3 filas de ejemplo reales del proyecto de prueba:
-1. Asamblea del pueblo (25 figurantes, vestuario de época, instrucciones de
-   bloqueo y reacción en una línea de diálogo concreta) — mismo evento de
-   25 figurantes ya referenciado por el cargo `qa-dir-2ad`/`qa-casting-figuracion`
-   en otros expedientes, reutilizado por consistencia, no inventado de
-   nuevo.
-2. Mercado del pueblo (12 figurantes, movimiento de fondo continuo).
-3. Velatorio (8 figurantes, reacción contenida sin diálogo audible).
+Identidad visual propia agregada para salir del patrón genérico de
+tarjeta con borde-acento que ya usan 5+ herramientas de esta oficina
+(`hp-tad-*`, `hp-wrap-*`, etc.): **anillo de progreso circular**
+(confirmados/total) en vez de la barra lineal, y cabecera de tarjeta con
+degradé de color por tono (no solo un borde fino). El encabezado de cada
+jornada agrega el total agregado de confirmados/figurantes de todos los
+grupos de esa fecha.
+
+4 filas de ejemplo reales del proyecto de prueba (jornadas 2/12 y 3/12 de
+"La sed de los almendros"): Asamblea del pueblo — fila central (25
+figurantes), Primera fila — reacciones (6, con línea de continuidad real
+hacia Reparto secundario), Guardias — fondo de plaza (8, con atrezzo de
+arma), Mercado — tenderos y compradores (18, primera jornada del grupo).
 
 ## 7. Integración
 
@@ -124,15 +140,31 @@ badge de estado con el mismo color, barra de progreso de confirmaciones,
 agrupado por jornada con encabezado (fecha, cantidad de grupos, total
 confirmados), sin tipografía ni paleta fuera de `cp-theme.css`.
 
-Verificado en vivo (login real, cuenta de prueba de Dirección de casting
-con cargo cambiado temporalmente a "Figuración" y revertido al terminar
-— confirmado): el tablero real agrupado por jornada se ve con el estilo
-correcto, cero elementos `<table>`, sin scroll horizontal ni errores de
-consola en los 3 anchos.
+**Ronda 3 — bug real de wiring + vista de detalle nunca capturada (28/11/2026)**:
+ver sección 6. Reverificado en vivo (login real, cuenta de prueba de
+Reparto secundario con cargo cambiado temporalmente a "Figuración" y
+revertido al terminar — confirmado con el propio script de prueba):
+tarjetas cerradas con anillo de progreso real por grupo (ej. 25/25,
+4/6, 8/8, 9/18) y total agregado por jornada (37/39 confirmados),
+detalle expandido con las 13 columnas reales pobladas (vestuario,
+posición de plató, qué hacen en la escena, notas), selector de estado
+con las 4 opciones. **Bug nuevo encontrado y corregido en esta misma
+ronda**: con las etiquetas de estado completas ("Pendiente de
+preparar"/"Instrucciones enviadas"/etc.) el selector segmentado
+genérico (`EstadoSeg`, compartido con el resto de la app) cortaba el
+texto por la izquierda en 390px — acotado el síntoma a esta herramienta
+acortando las 4 etiquetas (Por preparar/Enviadas/Confirmado/Listo) en
+vez de tocar el componente compartido, que usan muchas otras
+herramientas sin ese problema (sus etiquetas son más cortas). Sin
+scroll horizontal ni errores de consola confirmados en los 3 anchos,
+cerrado y abierto.
 
-![captura 390px](capturas/390.png)
-![captura 820px](capturas/820.png)
-![captura 1440px](capturas/1440.png)
+![captura 390px cerrado](capturas/390.png)
+![captura 820px cerrado](capturas/820.png)
+![captura 1440px cerrado](capturas/1440.png)
+![captura 1440px detalle abierto](capturas/1440-detalle.png)
+![captura 820px detalle abierto](capturas/820-detalle.png)
+![captura 390px detalle abierto](capturas/390-detalle.png)
 
 ## 9. Especificación técnica
 
@@ -148,21 +180,18 @@ consola en los 3 anchos.
 
 ## 10. Riesgos y preguntas abiertas
 
-- **QA de interacción con login real, pendiente** — mismo bloqueo
-  documentado hoy en `rep-notas-preparacion`: no existe cuenta de prueba
-  con cargo "Figuración" en `oficina-qa/cargos.md`, y el registro público
-  de la app está cerrado. Recomendación: crear
-  `qa.rep-figuracion@mailinator.com` (cargo "Figuración") junto con
-  `qa.rep-principal@mailinator.com` en la próxima noche de QA — ambos
-  bloqueos tienen la misma causa raíz (cobertura incompleta del roster de
-  cuentas de prueba para los ~16 cargos de Reparto/Casting) y conviene
-  resolverlos juntos.
-- Se eligió motor genérico de tabla en vez de panel bespoke por el tipo de
-  dato (filas homogéneas de grupo+jornada, sin necesidad real de pestañas
-  o vistas anidadas) — consistente con el criterio ya usado para
-  `dir-notas-escena` (tabla de 8 columnas, aprobada) y distinto del caso
-  de `rep-notas-preparacion` (ficha con pestañas, datos heterogéneos por
-  personaje).
+- **QA de interacción con login real: resuelto en esta ronda** vía cuenta
+  prestada (Reparto secundario, cargo cambiado temporalmente y revertido
+  al terminar) — sigue sin existir una cuenta de prueba dedicada con
+  cargo "Figuración" en `oficina-qa/cargos.md`; recomendación sin cambios:
+  crear `qa.rep-figuracion@mailinator.com` para no depender de préstamos
+  de cuenta en futuras rondas.
+- **Regresión de proceso encontrada**: este expediente llevaba 2 rondas de
+  trabajo real (bug de acceso, bug de CSS) pero la rama
+  `oficina/2026-11-26-rep-instrucciones-figuracion` nunca se había
+  mergeado a `claude/oficina-agentes-cinepack-jv179i` — el panel bespoke
+  con detalle ya construido quedó invisible para cualquier revisión que
+  no mirara esa rama específica. Mergeado en esta ronda (ver PR).
 
 ## 11. Fuentes
 

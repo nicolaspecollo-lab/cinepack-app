@@ -6602,41 +6602,47 @@
 
 .cp-dash .hp-figu-lista{ display:flex; flex-direction:column; gap:var(--sp-2); }
 .cp-dash .hp-figu-card{
-  background:var(--bg-2); border:1px solid var(--line); border-left:3px solid var(--line);
+  background:var(--bg-2); border:1px solid var(--line);
   transition:border-color 0.15s ease, transform 0.15s ease, box-shadow 0.15s ease;
+  --figu-accent: var(--muted);
 }
 .cp-dash .hp-figu-card:hover{ transform:translateY(-2px); box-shadow:0 6px 16px rgba(0,0,0,0.18); }
-.cp-dash .hp-figu-card.tono-ok{ border-left-color:var(--lime); }
-.cp-dash .hp-figu-card.tono-warn{ border-left-color:var(--amber); }
-.cp-dash .hp-figu-card.tono-bad{ border-left-color:var(--rose); }
-.cp-dash .hp-figu-card.tono-info{ border-left-color:var(--cyan); }
-.cp-dash .hp-figu-card.tono-neutral{ border-left-color:var(--muted); }
+.cp-dash .hp-figu-card.tono-ok{ --figu-accent: var(--lime); }
+.cp-dash .hp-figu-card.tono-warn{ --figu-accent: var(--amber); }
+.cp-dash .hp-figu-card.tono-bad{ --figu-accent: var(--rose); }
+.cp-dash .hp-figu-card.tono-info{ --figu-accent: var(--cyan); }
+.cp-dash .hp-figu-card.tono-neutral{ --figu-accent: var(--muted); }
+.cp-dash .hp-figu-card.on{ border-color:var(--figu-accent); }
 
 .cp-dash .hp-figu-cardhead{
   display:flex; flex-direction:column; gap:6px; background:none; border:none; width:100%;
   text-align:left; cursor:pointer; padding:var(--sp-3);
+  background:linear-gradient(90deg, color-mix(in srgb, var(--figu-accent) 10%, transparent), transparent 60%);
+  border-left:4px solid var(--figu-accent);
 }
-.cp-dash .hp-figu-cardhead-top{ display:flex; align-items:center; gap:8px; }
-.cp-dash .hp-figu-nombre{ flex:1; min-width:0; font-family:'Poppins',sans-serif; font-weight:700; font-size:var(--fs-base); color:var(--text); }
-.cp-dash .hp-figu-cardhead-top svg{ flex-shrink:0; width:14px; height:14px; color:var(--muted); }
+.cp-dash .hp-figu-cardhead-top{ display:flex; align-items:center; gap:var(--sp-2); }
+.cp-dash .hp-figu-cardhead-info{ flex:1; min-width:0; display:flex; flex-direction:column; gap:2px; }
+.cp-dash .hp-figu-nombre{ font-family:'Poppins',sans-serif; font-weight:700; font-size:var(--fs-base); color:var(--text); }
+.cp-dash .hp-figu-cardhead-top > svg{ flex-shrink:0; width:14px; height:14px; color:var(--muted); }
 .cp-dash .hp-figu-meta{ display:flex; align-items:center; gap:var(--sp-2); flex-wrap:wrap; }
 .cp-dash .hp-figu-escena{ font-size:var(--fs-xs); color:var(--muted); }
 .cp-dash .hp-figu-hora{ display:inline-flex; align-items:center; gap:3px; font-size:var(--fs-xs); color:var(--muted); white-space:nowrap; }
 .cp-dash .hp-figu-hora svg{ width:11px; height:11px; }
 .cp-dash .hp-figu-badge-estado{
-  margin-left:auto; font-size:10px; font-family:'Poppins',sans-serif; font-weight:700; text-transform:uppercase;
-  letter-spacing:0.02em; color:var(--muted); border:1px solid var(--line); padding:2px 8px; white-space:nowrap;
+  flex-shrink:0; font-size:10px; font-family:'Poppins',sans-serif; font-weight:700; text-transform:uppercase;
+  letter-spacing:0.02em; color:var(--figu-accent); border:1px solid var(--figu-accent); padding:2px 8px; white-space:nowrap;
 }
-.cp-dash .tono-ok .hp-figu-badge-estado{ color:var(--lime); border-color:var(--lime); }
-.cp-dash .tono-warn .hp-figu-badge-estado{ color:var(--amber); border-color:var(--amber); }
-.cp-dash .tono-bad .hp-figu-badge-estado{ color:var(--rose); border-color:var(--rose); }
-.cp-dash .tono-info .hp-figu-badge-estado{ color:var(--cyan); border-color:var(--cyan); }
 
-.cp-dash .hp-figu-progreso{ display:flex; align-items:center; gap:var(--sp-2); }
-.cp-dash .hp-figu-bar{ flex:1; height:6px; background:var(--hl2); }
-.cp-dash .hp-figu-bar-fill{ height:100%; background:var(--lime); transition:width 0.3s ease; }
-.cp-dash .hp-figu-progreso-txt{ display:inline-flex; align-items:center; gap:4px; font-size:var(--fs-xs); color:var(--muted); white-space:nowrap; font-weight:600; }
-.cp-dash .hp-figu-progreso-txt svg{ width:11px; height:11px; }
+/* Anillo circular de confirmación — identidad visual propia de esta
+   herramienta (no la barra lineal genérica que ya usan otras tarjetas). */
+.cp-dash .hp-figu-ring{ position:relative; flex-shrink:0; width:38px; height:38px; }
+.cp-dash .hp-figu-ring svg{ width:100%; height:100%; transform:rotate(-90deg); }
+.cp-dash .hp-figu-ring-bg{ fill:none; stroke:var(--hl2); stroke-width:3; }
+.cp-dash .hp-figu-ring-fill{ fill:none; stroke:var(--figu-accent); stroke-width:3; stroke-linecap:round; transition:stroke-dashoffset 0.4s ease; }
+.cp-dash .hp-figu-ring-txt{
+  position:absolute; inset:0; display:flex; align-items:center; justify-content:center;
+  font-size:9px; font-weight:700; font-family:'Poppins',sans-serif; color:var(--text); letter-spacing:-0.02em;
+}
 .cp-dash .hp-figu-preview{
   margin:0; font-size:var(--fs-xs); color:var(--muted); overflow:hidden; text-overflow:ellipsis;
   display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical;
