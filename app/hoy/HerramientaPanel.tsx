@@ -209,6 +209,7 @@ function tablaTieneVistaBespoke(id: string): boolean {
     id === "maq-efectos-especiales-maq" ||
     PLANO_BOARD_IDS.has(id) ||
     PENDIENTES_BOARD_IDS.has(id) ||
+    AVISOS_CITACION_BOARD_IDS.has(id) ||
     FICHA_EQUIPO_IDS.has(id) ||
     AGENDA_DIA_IDS.has(id) ||
     CONTINUIDAD_PERSONAJE_IDS.has(id) ||
@@ -229,6 +230,7 @@ function tablaTieneVistaBespoke(id: string): boolean {
     CATERING_IDS.has(id) ||
     DESGLOSE_DIR_IDS.has(id) ||
     PLAN_FIGURACION_IDS.has(id) ||
+    id === "rep-instrucciones-figuracion" ||
     id === "dir-partes-script" ||
     id === "dir-script-log" ||
     id === "dir-cambios-guion" ||
@@ -262,7 +264,10 @@ function tablaTieneVistaBespoke(id: string): boolean {
     id === "dif-medios" ||
     id === "dist-festivales" ||
     id === "mo-cal-publicaciones" ||
-    id === "mo-memoria"
+    id === "mo-memoria" ||
+    id === "prod-tareas-admin" ||
+    id === "gen-checklist-wrap" ||
+    id === "foto-dit-backup"
   );
 }
 
@@ -779,13 +784,9 @@ function HerramientaData({
           <button onClick={() => setError(null)}>✕</button>
         </div>
       )}
-      {/* En Presupuesto, la vista Tabla es superficie de trabajo (carga real
-          de conceptos/montos): el hint ya se explica en el Tablero, y acá
-          solo resta altura para que la grilla empiece más arriba — pedido
-          explícito de Nicolás. */}
-      {herramienta.hint && !(herramienta.id === "ej-presupuesto-costos" && vista === "tabla") && herramienta.id !== "rep-notas-escenas" && (
-        <p className="hp-hint">{herramienta.hint}</p>
-      )}
+      {/* Regla endurecida de Nico (25/11/2026): cero texto explicativo al
+          abrir una herramienta, sin excepciones. El hint nunca se renderiza
+          en pantalla — queda solo como documentación interna en herramientas.ts. */}
 
       {esTabla && herramienta.id === "ej-presupuesto-costos" && (
         // Barra propia de Presupuesto: el selector de "Presupuesto
@@ -919,6 +920,19 @@ function HerramientaData({
         )}</VistaConEjemplos>
       )}
 
+      {herramienta.tipo === "tabla" && AVISOS_CITACION_BOARD_IDS.has(herramienta.id) && (
+        <VistaConEjemplos ejemplos={EJ_AVISOS_CITACION} filas={filas} editable={editable} onCrear={crearFila}>{(fs, ed) => (
+        <AvisoCitacionBoard
+          columnas={[...(herramienta.columnas ?? []), ...extraCols]}
+          filas={fs}
+          editable={ed}
+          onCrear={() => crearFila({})}
+          onGuardar={guardarFila}
+          onBorrar={borrarFila}
+        />
+        )}</VistaConEjemplos>
+      )}
+
       {herramienta.tipo === "tabla" && herramienta.id === "luz-generador" && (
         <VistaConEjemplos ejemplos={EJ_GENERADOR} filas={filas} editable={editable} onCrear={crearFila}>{(fs, ed) => (
         <ControlGenerador
@@ -950,7 +964,7 @@ function HerramientaData({
         <AgendaDia
           columnas={[...(herramienta.columnas ?? []), ...extraCols]}
           filas={filas}
-          editable={editable}
+          editable={herramienta.id === "gen-agenda-confirmaciones" ? false : editable}
           departamento={departamento}
           herramientaId={herramienta.id}
           ejemplos={EJEMPLOS_POR_ID[herramienta.id]}
@@ -1173,6 +1187,8 @@ function HerramientaData({
           columnas={[...(herramienta.columnas ?? []), ...extraCols]}
           filas={fs}
           editable={ed}
+          departamento={departamento}
+          herramientaId={herramienta.id}
           onCrear={() => crearFila({})}
           onGuardar={guardarFila}
           onBorrar={borrarFila}
@@ -1515,6 +1531,58 @@ function HerramientaData({
           filas={filas}
           editable={editable}
           onCrear={(datos) => crearFila(datos ?? {})}
+          onGuardar={guardarFila}
+          onBorrar={borrarFila}
+        />
+      )}
+
+      {herramienta.tipo === "tabla" && herramienta.id === "prod-tareas-admin" && (
+        <VistaConEjemplos ejemplos={EJ_TAREAS_ADMIN} filas={filas} editable={editable} onCrear={crearFila}>{(fs, ed) => (
+        <TareasAdminBoard
+          columnas={[...(herramienta.columnas ?? []), ...extraCols]}
+          filas={fs}
+          editable={ed}
+          departamento={departamento}
+          herramientaId={herramienta.id}
+          onCrear={(datos) => crearFila(datos ?? {})}
+          onGuardar={guardarFila}
+          onBorrar={borrarFila}
+        />
+        )}</VistaConEjemplos>
+      )}
+
+      {herramienta.tipo === "tabla" && herramienta.id === "rep-instrucciones-figuracion" && (
+        <InstruccionesFiguracionBoard
+          columnas={[...(herramienta.columnas ?? []), ...extraCols]}
+          filas={filas}
+          editable={editable}
+          departamento={departamento}
+          herramientaId={herramienta.id}
+          onCrear={(datos) => crearFila(datos ?? {})}
+          onGuardar={guardarFila}
+          onBorrar={borrarFila}
+        />
+      )}
+
+      {herramienta.tipo === "tabla" && herramienta.id === "gen-checklist-wrap" && (
+        <WrapBoard
+          columnas={[...(herramienta.columnas ?? []), ...extraCols]}
+          filas={filas}
+          editable={editable}
+          onCrear={(datos) => crearFila(datos ?? {})}
+          onGuardar={guardarFila}
+          onBorrar={borrarFila}
+        />
+      )}
+
+      {herramienta.tipo === "tabla" && herramienta.id === "foto-dit-backup" && (
+        <DitBackupBoard
+          columnas={[...(herramienta.columnas ?? []), ...extraCols]}
+          filas={filas}
+          editable={editable}
+          departamento={departamento}
+          herramientaId={herramienta.id}
+          onCrear={() => crearFila({})}
           onGuardar={guardarFila}
           onBorrar={borrarFila}
         />
@@ -2078,6 +2146,14 @@ function Celda({
     if (!editable) {
       return <span className={`hp-cell-select-ro tono-${tono}`}>{valor || "—"}</span>;
     }
+    // Mismo problema que tenía la celda `fecha` (ver comentario más abajo):
+    // `onChange(v)` hace `setDraft` async y `onCommit` leía `draft` del
+    // closure del render actual, que todavía no lo había absorbido. Con una
+    // sola columna `estado` por fila rara vez se notaba, pero con DOS+
+    // columnas `estado` editadas rápido en la misma fila, el primer cambio
+    // se perdía tras reload. Usamos `onSave` (mismo camino que
+    // ArchivoCell/LinkCell/fecha) para grabar con el valor nuevo pasado
+    // directo, sin depender de `draft`.
     return (
       <div className={`hp-cell-cpselect tono-${tono}`}>
         <CpSelect
@@ -2085,7 +2161,7 @@ function Celda({
           options={col.opciones ?? []}
           placeholder="—"
           permitirLibre={col.libre}
-          onChange={(v) => { onChange(v); onCommit(); }}
+          onChange={(v) => { if (onSave) onSave(v); else { onChange(v); onCommit(); } }}
         />
       </div>
     );
@@ -2125,10 +2201,35 @@ function Celda({
       </div>
     );
   }
+  if (col.tipo === "fecha") {
+    // Input nativo `<input type="date">`: a diferencia de los demás tipos,
+    // NO lo dejamos controlado por `value`/`onChange`+`onCommit` (ese combo
+    // depende de que `draft` ya haya absorbido el `onChange` antes de que
+    // corra `onCommit`, algo que no está garantizado cuando el navegador
+    // dispara "change" y "blur" del picker nativo muy pegados entre sí — la
+    // fila quedaba sin guardar aunque el input mostrara la fecha elegida).
+    // En vez de eso: no-controlado (`defaultValue`, remonta con `key` si el
+    // valor cambia por fuera, ej. deshacer/duplicar fila) y graba leyendo
+    // `e.target.value` directo del DOM en el blur, vía `onSave` — el mismo
+    // camino ya usado por ArchivoCell/LinkCell, que no depende de `draft`.
+    return (
+      <input
+        key={valor}
+        className="hp-cell-input"
+        type="date"
+        defaultValue={valor}
+        readOnly={!editable}
+        onBlur={(e) => {
+          if (onSave) onSave(e.target.value);
+          else { onChange(e.target.value); onCommit(); }
+        }}
+      />
+    );
+  }
   return (
     <input
       className="hp-cell-input"
-      type={col.tipo === "num" ? "number" : col.tipo === "fecha" ? "date" : "text"}
+      type={col.tipo === "num" ? "number" : "text"}
       value={valor}
       readOnly={!editable}
       onChange={(e) => onChange(e.target.value)}
@@ -2755,6 +2856,277 @@ function PendientesBoard({
   );
 }
 
+// ---- Tablero de avisos y confirmaciones de citación (Asistencia de dirección) ----
+// Objeción del comité (ronda 1, 25/11): esto es un log de notificaciones
+// operativas por destinatario con estado de lectura/confirmación, no una
+// planilla de conceptos/montos — no corresponde la tabla genérica. La
+// pregunta real que la 1AD necesita responder de un vistazo es "¿a quién le
+// mandé qué, y quién me confirmó?". De los 3 patrones evaluados (tarjetas
+// sueltas con badge, feed cronológico agrupado por destinatario, tablero de
+// 3 columnas por estado) se elige el tablero: el estado de confirmación YA
+// es la columna "estado" del dato real (Pendiente/No leído/Confirmado), así
+// que un kanban de 3 columnas responde la pregunta sin un clic extra — ver
+// cuántos avisos siguen sin confirmar es tan importante como ver cuáles ya
+// están. Agrupar por destinatario (la otra opción) obliga a abrir cada
+// grupo para saber si algo quedó pendiente; acá se ve en la columna misma.
+const AVISOS_CITACION_BOARD_IDS = new Set(["dir-control-horarios"]);
+
+// Orden fijo del flujo real de un aviso (no el orden en que se declaran las
+// opciones en herramientas.ts): se manda → puede quedar sin leer → se
+// confirma. "No leído" antes de "Confirmado" porque es un estado peor, no
+// mejor, aunque alfabéticamente caiga después.
+const AVISO_ESTADO_ORDEN = ["Pendiente", "No leído", "Confirmado"];
+
+const AVISO_CANAL_ICONO: Record<string, IconName> = {
+  WhatsApp: "message",
+  Llamada: "phone",
+  Presencial: "users",
+  Callsheet: "file-text",
+};
+const AVISO_CANAL_TONO: Record<string, string> = {
+  WhatsApp: "var(--lime)",
+  Llamada: "var(--cyan)",
+  Presencial: "var(--amber)",
+  Callsheet: "var(--violet)",
+};
+
+// Hash determinístico simple (destinatario → color de avatar), mismo
+// mecanismo que NotasEnsayoPanel: el mismo destinatario siempre cae en el
+// mismo color, nunca uno al azar en cada render.
+function hashAvatar(nombre: string): number {
+  let h = 0;
+  for (let i = 0; i < nombre.length; i++) h = (h * 31 + nombre.charCodeAt(i)) >>> 0;
+  return h;
+}
+function inicialesDe(nombre: string): string {
+  const partes = nombre.trim().split(/\s+/).filter(Boolean);
+  if (partes.length === 0) return "?";
+  if (partes.length === 1) return partes[0].slice(0, 2).toUpperCase();
+  return (partes[0][0] + partes[partes.length - 1][0]).toUpperCase();
+}
+
+function AvisoCitacionBoard({
+  columnas,
+  filas,
+  editable,
+  onCrear,
+  onGuardar,
+  onBorrar,
+}: {
+  columnas: Columna[];
+  filas: Fila[];
+  editable: boolean;
+  onCrear: () => void;
+  onGuardar: (id: string, datos: Record<string, string>, filaActual?: Fila) => void;
+  onBorrar: (id: string) => void;
+}) {
+  const t = useTranslations("hp");
+  const [abiertaId, setAbiertaId] = useState<string | null>(null);
+
+  const colEstado = columnas.find((c) => c.key === "estado_confirmacion")!;
+  const colCanal = columnas.find((c) => c.key === "canal")!;
+
+  function set(f: Fila, key: string, v: string) {
+    const yaConfirmado = (f.datos?.estado_confirmacion ?? "Pendiente") === "Confirmado";
+    onGuardar(f.id, { ...f.datos, [key]: v }, f);
+    if (key === "estado_confirmacion" && v === "Confirmado" && !yaConfirmado) {
+      registrarEnAgenda(f);
+    }
+  }
+
+  // Pedido de Nico (26/11): al confirmarse un aviso de citación, el evento
+  // queda registrado solo, con fecha/hora y explicación, en la agenda
+  // general del destinatario — sin que nadie tenga que anotarlo a mano.
+  // No bloquea ni revierte el guardado del aviso si falla (es un registro
+  // derivado, nunca la fuente de verdad del aviso en sí).
+  async function registrarEnAgenda(f: Fila) {
+    const projectId = localStorage.getItem("cinepack-proyecto-id");
+    if (!projectId) return;
+    const d = f.datos ?? {};
+    const ahora = new Date();
+    try {
+      const supabase = createClient();
+      const { data: { user } } = await supabase.auth.getUser();
+      await supabase.from("herramienta_filas").insert({
+        project_id: projectId,
+        departamento: "General",
+        herramienta_id: "gen-agenda-confirmaciones",
+        datos: {
+          fecha: ahora.toISOString().slice(0, 10),
+          hora: ahora.toTimeString().slice(0, 5),
+          origen_herramienta: "Aviso de citación (Asistencia de dirección)",
+          destinatario: d.destinatario || "Sin destinatario",
+          explicacion: d.mensaje ? `Confirmó: "${d.mensaje}"` : "Confirmó el aviso de citación.",
+        },
+        orden: Math.floor(Date.now() / 1000),
+        registro: [],
+        visionado_por: [],
+        created_by: user?.id ?? null,
+        autor_nombre: "Sistema",
+        editor_nombre: "Sistema",
+      });
+    } catch (e) {
+      console.error("[agenda debug catch]", e);
+    }
+  }
+
+  function fechaHora(iso: string): string {
+    if (!iso) return "sin fecha";
+    const d = new Date(iso);
+    if (Number.isNaN(d.getTime())) return iso;
+    return d.toLocaleString("es-ES", { day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit" });
+  }
+
+  // Rebote de Nico (26/11, ronda 2): "mejorá el diseño de las tarjetas de
+  // citación" — agrega una señal de urgencia real (horas sin confirmar),
+  // no solo cosmética: es justo la información que la 1ª asistencia de
+  // dirección necesita para decidir a quién reclamarle primero.
+  function horasSinConfirmar(iso: string): number | null {
+    if (!iso) return null;
+    const d = new Date(iso);
+    if (Number.isNaN(d.getTime())) return null;
+    return (Date.now() - d.getTime()) / 3_600_000;
+  }
+
+  function Tarjeta(f: Fila) {
+    const d = f.datos ?? {};
+    const destinatario = d.destinatario || "Sin destinatario";
+    const estado = d.estado_confirmacion || "Pendiente";
+    const canal = d.canal || "";
+    const abierta = abiertaId === f.id;
+    const h = hashAvatar(destinatario);
+    return (
+      <div className={`avc-card tono-${estadoTono(estado)}`} key={f.id}>
+        <button className="avc-card-head" onClick={() => setAbiertaId(abierta ? null : f.id)}>
+          <span className="avc-avatar-ring">
+            <span className="avc-avatar" style={{ background: `hsl(${h % 360},46%,32%)`, color: `hsl(${h % 360},70%,86%)` }}>
+              {inicialesDe(destinatario)}
+            </span>
+          </span>
+          <span className="avc-card-id">
+            <span className="avc-card-dest">{destinatario}</span>
+            <span className="avc-card-fecha"><Icon name="clock" size={11} /> {fechaHora(d.fecha_envio)}</span>
+          </span>
+          {canal && (
+            <span className="avc-canal-badge" style={{ color: AVISO_CANAL_TONO[canal] ?? "var(--muted)", borderColor: AVISO_CANAL_TONO[canal] ?? "var(--line)" }}>
+              <Icon name={AVISO_CANAL_ICONO[canal] ?? "message"} size={12} /> {canal}
+            </span>
+          )}
+          <Icon name={abierta ? "chevron-up" : "chevron-down"} size={13} className="avc-chev" />
+        </button>
+
+        <p className="avc-mensaje" title={d.mensaje ? undefined : "Sin mensaje"}>
+          {d.mensaje ? d.mensaje.replace(/<[^>]*>/g, "") : "Sin mensaje"}
+        </p>
+
+        {estado === "Confirmado" && d.confirmado_por ? (
+          <span key={`${f.id}-${estado}`} className="avc-confirmado-pill avc-pop">
+            <Icon name="check" size={12} /> Confirmó {d.confirmado_por}
+          </span>
+        ) : (() => {
+          const horas = horasSinConfirmar(d.fecha_envio);
+          if (horas === null || horas < 2) return null;
+          const dias = horas / 24;
+          const texto = dias >= 1 ? `${Math.floor(dias)}d sin confirmar` : `${Math.floor(horas)}h sin confirmar`;
+          return (
+            <span className={`avc-urgencia-pill ${horas >= 24 ? "avc-urgencia-alta" : ""}`}>
+              <Icon name="alert-triangle" size={12} /> {texto}
+            </span>
+          );
+        })()}
+
+        {abierta && (
+          <div className="avc-body">
+            {editable ? (
+              <>
+                <label className="avc-field">
+                  <span>Aviso / mensaje</span>
+                  <textarea rows={3} defaultValue={d.mensaje ?? ""} onBlur={(e) => set(f, "mensaje", e.target.value)} />
+                </label>
+                <label className="avc-field">
+                  <span>Destinatario o departamento</span>
+                  <input defaultValue={d.destinatario ?? ""} onBlur={(e) => set(f, "destinatario", e.target.value)} />
+                </label>
+                <label className="avc-field">
+                  <span>Fecha y hora de envío</span>
+                  <input type="datetime-local" defaultValue={(d.fecha_envio ?? "").slice(0, 16)} onBlur={(e) => set(f, "fecha_envio", e.target.value)} />
+                </label>
+                <label className="avc-field avc-field-seg">
+                  <span>Canal</span>
+                  <EstadoSeg valor={d.canal ?? ""} opciones={colCanal.opciones ?? []} onPick={(v) => set(f, "canal", v)} editable={editable} chip />
+                </label>
+                <label className="avc-field">
+                  <span>Quién confirmó</span>
+                  <input defaultValue={d.confirmado_por ?? ""} placeholder="Nombre de quién confirmó recepción" onBlur={(e) => set(f, "confirmado_por", e.target.value)} />
+                </label>
+                <button className="cp-btn hp-btn-danger avc-btn-del" onClick={() => onBorrar(f.id)}>
+                  <Icon name="trash" size={13} /> Borrar aviso
+                </button>
+              </>
+            ) : (
+              <>
+                {d.destinatario && <p className="avc-ro"><b>Destinatario:</b> {d.destinatario}</p>}
+                {d.confirmado_por && <p className="avc-ro"><b>Confirmó:</b> {d.confirmado_por}</p>}
+              </>
+            )}
+          </div>
+        )}
+
+        {editable && (
+          <label className="avc-mover-wrap">
+            <span className="avc-mover-label">Mover a</span>
+            <EstadoSeg valor={estado} opciones={AVISO_ESTADO_ORDEN} onPick={(v) => set(f, "estado_confirmacion", v)} editable={editable} chip color />
+          </label>
+        )}
+      </div>
+    );
+  }
+
+  const porEstado = AVISO_ESTADO_ORDEN.map((op) => ({
+    nombre: op,
+    filas: filas
+      .filter((f) => (f.datos?.estado_confirmacion ?? "Pendiente") === op)
+      .sort((a, b) => (b.datos?.fecha_envio ?? "").localeCompare(a.datos?.fecha_envio ?? "")),
+  }));
+
+  if (filas.length === 0) {
+    return (
+      <div className="hp-tabla-empty">
+        <span className="hex"></span>
+        <p>Todavía no enviaste ningún aviso al equipo hoy</p>
+        {editable && <button className="cp-btn cp-btn-acc" onClick={onCrear}>+ Enviar un aviso</button>}
+      </div>
+    );
+  }
+
+  return (
+    <>
+      <div className="avc-board">
+        {porEstado.map((col) => (
+          <div className={`avc-col tono-${estadoTono(col.nombre)}`} key={col.nombre}>
+            <div className="avc-col-head">
+              <span>{col.nombre}</span>
+              <span className="avc-col-count">{col.filas.length}</span>
+            </div>
+            <div className="avc-col-body">
+              {col.filas.length === 0 ? (
+                <p className="avc-col-vacia">Sin avisos en este estado.</p>
+              ) : (
+                col.filas.map(Tarjeta)
+              )}
+            </div>
+          </div>
+        ))}
+      </div>
+      {editable && (
+        <div className="hp-actions">
+          <button className="cp-btn cp-btn-acc" onClick={onCrear}>{t("addRow")}</button>
+        </div>
+      )}
+    </>
+  );
+}
+
 // ---- Línea de tiempo de decorados (Gantt simplificado) ----
 // Construcción de decorados se planifica en paralelo: mientras un set se
 // construye, otro ya se está montando y un tercero se desmonta. Eso es
@@ -3275,7 +3647,7 @@ function FichaEquipo({
 // vestuario son lo mismo en el fondo: "quién viene, a qué hora, para qué".
 // Se lee como una agenda por día, no como filas sueltas — quién es la
 // próxima cita importa más que cualquier otro dato.
-const AGENDA_DIA_IDS = new Set(["maq-calendario-preparacion", "vest-calendario-pruebas", "prod-agenda-coord", "dir-calendario-ensayos", "dir-control-llamadas", "cast-cal-audiciones", "cast-agentes", "rep-citaciones", "rep-agenda-personal", "rep-agenda-personal-principal", "rrhh-control-horas", "sost-energia", "mkt-cal-redes", "mkt-publicaciones-metricas", "mo-cal-editorial", "mo-cobertura-bts", "mo-hoja-rodaje-bts", "mo-redes-metricas", "mo-plan-rodaje-bts"]);
+const AGENDA_DIA_IDS = new Set(["maq-calendario-preparacion", "vest-calendario-pruebas", "prod-agenda-coord", "dir-calendario-ensayos", "dir-control-llamadas", "cast-cal-audiciones", "cast-agentes", "rep-citaciones", "rep-agenda-personal", "rep-agenda-personal-principal", "rrhh-control-horas", "sost-energia", "mkt-cal-redes", "mkt-publicaciones-metricas", "mo-cal-editorial", "mo-cobertura-bts", "mo-hoja-rodaje-bts", "mo-redes-metricas", "mo-plan-rodaje-bts", "gen-agenda-confirmaciones"]);
 
 export function AgendaDia({
   columnas,
@@ -4071,6 +4443,1348 @@ function ChecklistMezclaBoard({
         <div className="hp-tabla-empty">
           <span className="hex"></span>
           <p>Sin tarjetas de formato todavía.</p>
+        </div>
+      )}
+    </div>
+  );
+}
+
+// ===========================================================================
+// TAREAS ADMINISTRATIVAS DIARIAS — Asistencia de producción
+// Patrón elegido (ver dossier §6/§9): tablero agrupado por URGENCIA real
+// (Vencidas / Hoy / Esta semana / Más adelante / Sin fecha) en vez de por
+// categoría fija o de lista plana — la Asistencia de producción no revisa
+// "todos los pagos juntos", revisa "qué se vence ya" sin importar si es un
+// trámite, un pago o un seguro; la categoría queda como acento visual de la
+// tarjeta (badge+icono por color de sistema-diseno), no como agrupador.
+// Cada tarjeta trae de un vistazo: categoría, prioridad, vencimiento,
+// responsable y progreso de subtareas — se abre para ver/editar subtareas,
+// notas y adjunto (mismo mecanismo de JSON embebido que QcItem en
+// ChecklistMezclaBoard, reusado para subtareas con checkbox).
+// ===========================================================================
+type SubtareaItem = { item: string; hecha: string };
+
+function subtareasProgreso(items: SubtareaItem[]): { hechas: number; total: number } {
+  const total = items.length;
+  const hechas = items.filter((it) => it.hecha === "Sí").length;
+  return { hechas, total };
+}
+
+const TAREA_CATEGORIA_ACCENT: Record<string, string> = {
+  "Trámites": "var(--blue)",
+  "Pagos": "var(--gold)",
+  "Seguros": "var(--teal)",
+  "Permisos": "var(--violet)",
+  "Documentación legal": "var(--rose)",
+  "Logística administrativa": "var(--lime)",
+};
+
+const TAREA_CATEGORIA_ICON: Record<string, IconName> = {
+  "Trámites": "id-card",
+  "Pagos": "briefcase",
+  "Seguros": "shield",
+  "Permisos": "key",
+  "Documentación legal": "file-text",
+  "Logística administrativa": "folder",
+};
+
+const TAREA_PRIORIDAD_TONO: Record<string, string> = {
+  Alta: "var(--rose)",
+  Media: "var(--amber)",
+  Baja: "var(--muted)",
+};
+
+function diasHasta(fechaIso: string): number | null {
+  if (!fechaIso) return null;
+  const hoy = new Date(); hoy.setHours(0, 0, 0, 0);
+  const d = new Date(fechaIso + "T00:00:00");
+  if (Number.isNaN(d.getTime())) return null;
+  return Math.round((d.getTime() - hoy.getTime()) / 86400000);
+}
+
+type UrgenciaGrupo = { key: string; label: string; tono: string };
+const URGENCIA_GRUPOS: UrgenciaGrupo[] = [
+  { key: "vencida", label: "Vencidas", tono: "var(--rose)" },
+  { key: "hoy", label: "Hoy", tono: "var(--amber)" },
+  { key: "semana", label: "Esta semana", tono: "var(--sky)" },
+  { key: "despues", label: "Más adelante", tono: "var(--muted)" },
+  { key: "sinfecha", label: "Sin fecha", tono: "var(--muted)" },
+];
+
+function urgenciaDeFila(vencimiento: string, estado: string): string {
+  if (estado === "Hecha") return "despues"; // hechas no urgen, se agrupan abajo igual
+  const dias = diasHasta(vencimiento);
+  if (dias === null) return "sinfecha";
+  if (dias < 0) return "vencida";
+  if (dias === 0) return "hoy";
+  if (dias <= 7) return "semana";
+  return "despues";
+}
+
+function TareasAdminBoard({
+  columnas,
+  filas,
+  editable,
+  departamento,
+  herramientaId,
+  onCrear,
+  onGuardar,
+  onBorrar,
+}: {
+  columnas: Columna[];
+  filas: Fila[];
+  editable: boolean;
+  departamento: string;
+  herramientaId: string;
+  onCrear: (datos?: Record<string, string>) => void;
+  onGuardar: (id: string, datos: Record<string, string>, filaActual?: Fila) => void;
+  onBorrar: (id: string) => void;
+}) {
+  const colTarea = columnas.find((c) => c.key === "tarea");
+  const colCategoria = columnas.find((c) => c.key === "categoria");
+  const colPrioridad = columnas.find((c) => c.key === "prioridad");
+  const colVencimiento = columnas.find((c) => c.key === "vencimiento");
+  const colResponsable = columnas.find((c) => c.key === "responsable");
+  const colEstado = columnas.find((c) => c.key === "estado");
+  const colSub = columnas.find((c) => c.key === "subtareas");
+  const colNotas = columnas.find((c) => c.key === "notas");
+  const [abierta, setAbierta] = useState<string | null>(null);
+
+  function set(f: Fila, key: string, v: string) {
+    // No mergear acá contra f.datos (instantánea cerrada en el render donde
+    // se montó el handler): guardarFila ya hace `{ ...fresh, ...cambios }`
+    // contra el dato más reciente conocido de la fila. Si mandamos acá todo
+    // el objeto f.datos como "cambios", pisamos ediciones concurrentes de
+    // otros campos hechas entre el render y este guardado (bug real QA 25/11:
+    // responsable + subtarea casi simultáneos se pisaban entre sí).
+    onGuardar(f.id, { [key]: v }, f);
+  }
+
+  const totalTareas = filas.length;
+  const totalHechas = filas.filter((f) => f.datos?.[colEstado?.key ?? "estado"] === "Hecha").length;
+
+  const grupos = URGENCIA_GRUPOS.map((g) => ({
+    ...g,
+    filas: filas.filter(
+      (f) =>
+        urgenciaDeFila(f.datos?.[colVencimiento?.key ?? "vencimiento"] ?? "", f.datos?.[colEstado?.key ?? "estado"] ?? "") === g.key
+    ),
+  })).filter((g) => g.filas.length > 0);
+
+  return (
+    <div className="hp-tad-wrap">
+      {totalTareas > 0 && (
+        <div className="hp-tad-resumen">
+          <div className="hp-tad-resumen-stat">
+            <span className="hp-tad-resumen-n">{totalHechas}/{totalTareas}</span>
+            <span className="hp-tad-resumen-l">gestiones resueltas</span>
+          </div>
+          <div className="hp-tad-resumen-bar">
+            <div className="hp-tad-resumen-bar-fill" style={{ width: `${totalTareas ? Math.round((totalHechas / totalTareas) * 100) : 0}%` }} />
+          </div>
+        </div>
+      )}
+
+      {grupos.map((g) => (
+        <div className="hp-tad-grupo" key={g.key}>
+          <div className="hp-tad-grupo-head" style={{ "--urg-tono": g.tono } as React.CSSProperties}>
+            <span className="hp-tad-grupo-dot" />
+            <span className="hp-tad-grupo-label">{g.label}</span>
+            <span className="hp-tad-grupo-n">{g.filas.length}</span>
+          </div>
+          <div className="hp-tad-grid">
+            {g.filas.map((f) => {
+              const categoria = f.datos?.[colCategoria?.key ?? "categoria"] ?? "";
+              const prioridad = f.datos?.[colPrioridad?.key ?? "prioridad"] ?? "";
+              const estado = f.datos?.[colEstado?.key ?? "estado"] ?? "";
+              const vencimiento = f.datos?.[colVencimiento?.key ?? "vencimiento"] ?? "";
+              const accent = TAREA_CATEGORIA_ACCENT[categoria] ?? "var(--acc)";
+              const icono: IconName = TAREA_CATEGORIA_ICON[categoria] ?? "folder";
+              const sub = parseArr<SubtareaItem>(f.datos?.[colSub?.key ?? "subtareas"]);
+              const { hechas, total } = subtareasProgreso(sub);
+              const abiertaAqui = abierta === f.id;
+
+              function setSub(next: SubtareaItem[]) {
+                set(f, colSub?.key ?? "subtareas", JSON.stringify(next));
+              }
+              function toggleSub(idx: number) {
+                if (!editable) return;
+                setSub(sub.map((it, i) => (i === idx ? { ...it, hecha: it.hecha === "Sí" ? "No" : "Sí" } : it)));
+              }
+              function agregarSub() {
+                setSub([...sub, { item: "", hecha: "No" }]);
+              }
+              function borrarSub(idx: number) {
+                setSub(sub.filter((_, i) => i !== idx));
+              }
+
+              return (
+                <div
+                  className={`hp-tad-card${estado === "Hecha" ? " on" : ""}`}
+                  key={f.id}
+                  style={{ "--cat-accent": accent } as React.CSSProperties}
+                >
+                  <button
+                    type="button"
+                    className="hp-tad-card-head"
+                    onClick={() => setAbierta(abiertaAqui ? null : f.id)}
+                  >
+                    <span className="hp-tad-card-icono" style={{ color: accent }}><Icon name={icono} /></span>
+                    <span className="hp-tad-card-titulo">{f.datos?.[colTarea?.key ?? "tarea"] || "Sin título"}</span>
+                    <span className="hp-tad-card-chev"><Icon name={abiertaAqui ? "chevron-up" : "chevron-down"} /></span>
+                  </button>
+
+                  <div className="hp-tad-card-meta">
+                    <span className="hp-tad-chip" style={{ "--chip-accent": accent } as React.CSSProperties}>{categoria || "—"}</span>
+                    {prioridad && (
+                      <span className="hp-tad-prioridad" style={{ color: TAREA_PRIORIDAD_TONO[prioridad] ?? "var(--muted)" }}>
+                        ● {prioridad}
+                      </span>
+                    )}
+                    {vencimiento && <span className="hp-tad-fecha"><Icon name="clock" /> {vencimiento}</span>}
+                  </div>
+
+                  {total > 0 && (
+                    <div className="hp-tad-progreso">
+                      <div className="hp-tad-bar"><div className="hp-tad-bar-fill" style={{ width: `${Math.round((hechas / total) * 100)}%`, background: accent }} /></div>
+                      <span className="hp-tad-progreso-txt">{hechas}/{total} subtareas</span>
+                    </div>
+                  )}
+
+                  {colEstado && (
+                    <EstadoSeg
+                      valor={estado}
+                      opciones={colEstado.opciones ?? []}
+                      onPick={(v) => set(f, colEstado.key, v)}
+                      editable={editable}
+                      color
+                    />
+                  )}
+
+                  {abiertaAqui && (
+                    <div className="hp-tad-detalle" key={f.id}>
+                      {colTarea && (
+                        <input
+                          className="hp-tad-input hp-tad-input-titulo"
+                          defaultValue={f.datos?.[colTarea.key] ?? ""}
+                          placeholder={colTarea.label}
+                          readOnly={!editable}
+                          onBlur={(e) => set(f, colTarea.key, e.target.value)}
+                        />
+                      )}
+                      {colCategoria && (
+                        <EstadoSeg
+                          valor={categoria}
+                          opciones={colCategoria.opciones ?? []}
+                          onPick={(v) => set(f, colCategoria.key, v)}
+                          editable={editable}
+                          chip
+                        />
+                      )}
+                      {colPrioridad && (
+                        <EstadoSeg
+                          valor={prioridad}
+                          opciones={colPrioridad.opciones ?? []}
+                          onPick={(v) => set(f, colPrioridad.key, v)}
+                          editable={editable}
+                          chip
+                        />
+                      )}
+                      {colResponsable && (
+                        <input
+                          className="hp-tad-input"
+                          defaultValue={f.datos?.[colResponsable.key] ?? ""}
+                          placeholder={colResponsable.label}
+                          readOnly={!editable}
+                          onBlur={(e) => set(f, colResponsable.key, e.target.value)}
+                        />
+                      )}
+                      {colVencimiento && (
+                        <input
+                          type="date"
+                          className="hp-tad-input"
+                          defaultValue={f.datos?.[colVencimiento.key] ?? ""}
+                          readOnly={!editable}
+                          onChange={(e) => editable && set(f, colVencimiento.key, e.target.value)}
+                        />
+                      )}
+
+                      <div className="hp-tad-sub">
+                        <span className="hp-tad-sub-label">Subtareas</span>
+                        {sub.map((it, idx) => (
+                          <div className={`hp-tad-sub-item${it.hecha === "Sí" ? " on" : ""}`} key={idx}>
+                            <button
+                              type="button"
+                              className="hp-tad-sub-check"
+                              onClick={() => toggleSub(idx)}
+                              disabled={!editable}
+                              aria-pressed={it.hecha === "Sí"}
+                            >
+                              {it.hecha === "Sí" ? "✓" : ""}
+                            </button>
+                            <input
+                              className="hp-tad-sub-text"
+                              defaultValue={it.item}
+                              placeholder="Subtarea"
+                              readOnly={!editable}
+                              onBlur={(e) => {
+                                const next = sub.map((s, i) => (i === idx ? { ...s, item: e.target.value } : s));
+                                setSub(next);
+                              }}
+                            />
+                            {editable && <button className="hp-tad-sub-del" onClick={() => borrarSub(idx)} title="Eliminar">✕</button>}
+                          </div>
+                        ))}
+                        {editable && <button className="hp-tad-sub-add" onClick={agregarSub}>+ Agregar subtarea</button>}
+                      </div>
+
+                      {colNotas && (
+                        <textarea
+                          className="hp-tad-notas"
+                          defaultValue={f.datos?.[colNotas.key] ?? ""}
+                          placeholder={colNotas.label}
+                          readOnly={!editable}
+                          onBlur={(e) => set(f, colNotas.key, e.target.value)}
+                          rows={2}
+                        />
+                      )}
+
+                      <div className="hp-tad-adjunto">
+                        <span className="hp-tad-adjunto-label">Adjunto</span>
+                        <ArchivoCell
+                          path={f.datos?.["adjunto"] ?? ""}
+                          editable={editable}
+                          departamento={departamento}
+                          herramientaId={herramientaId}
+                          filaId={f.id}
+                          colKey="adjunto"
+                          onSave={(v) => set(f, "adjunto", v)}
+                        />
+                      </div>
+
+                      {editable && (
+                        <button className="hp-tad-borrar" onClick={() => onBorrar(f.id)}>Eliminar tarea</button>
+                      )}
+                    </div>
+                  )}
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      ))}
+
+      {editable && (
+        <button className="hp-tad-nueva" onClick={() => onCrear({ estado: "Pendiente", prioridad: "Media" })}>
+          <Icon name="plus" /> Nueva tarea administrativa
+        </button>
+      )}
+
+      {filas.length === 0 && !editable && (
+        <div className="hp-tabla-empty">
+          <span className="hex"></span>
+          <p>Sin tareas administrativas todavía.</p>
+        </div>
+      )}
+    </div>
+  );
+}
+// CHECKLIST DE WRAP — transversal, General (cualquier integrante)
+// Una tarjeta por departamento+jornada. Mismo mecanismo de precarga que
+// QC_SUGERIDOS (post-checklist-mezcla), pero disparado por DEPARTAMENTO en
+// vez de por formato, y agrupado visualmente por categoría (Equipo/Espacio/
+// Documentación) en vez de una lista plana — el wrap de Fotografía (tarjetas,
+// baterías, ópticas) no se lee igual que el de Arte (attrezzo, decorado,
+// compromiso de restauración con el propietario de la locación).
+// Patrón elegido (de 3 evaluados): (a) tabla plana con columnas fijas —
+// descartado, cada depto tiene ítems distintos y no son columnas, son filas
+// de una sub-lista; (b) línea de tiempo del día — descartado, el wrap no
+// tiene orden temporal entre departamentos, cada uno cierra en paralelo;
+// (c) tarjetas por departamento con checklist categorizado interno + badge
+// de progreso y "Set liberado" — elegido, porque es exactamente cómo lo vive
+// Producción: un vistazo a qué departamentos ya liberaron el set, y el
+// detalle categorizado solo importa cuando entrás a corregir algo puntual.
+type WrapItem = { categoria: string; item: string; hecho: string };
+
+function wrapProgreso(items: WrapItem[]): { hechos: number; total: number } {
+  const total = items.length;
+  const hechos = items.filter((it) => it.hecho === "Sí").length;
+  return { hechos, total };
+}
+
+const WRAP_CATEGORIAS = ["Equipo", "Espacio", "Documentación"] as const;
+
+const WRAP_ACCENT: Record<string, string> = {
+  "Dirección": "var(--blue)",
+  "Producción": "var(--amber)",
+  "Fotografía": "var(--sky)",
+  "Arte": "var(--violet)",
+  "Sonido": "var(--teal)",
+  "Vestuario/Maquillaje": "var(--pink)",
+  "Reparto": "var(--rose)",
+  "Making of": "var(--orange)",
+};
+
+const WRAP_ICON: Record<string, IconName> = {
+  "Dirección": "film",
+  "Producción": "briefcase",
+  "Fotografía": "camera",
+  "Arte": "palette",
+  "Sonido": "sound",
+  "Vestuario/Maquillaje": "users",
+  "Reparto": "users",
+  "Making of": "megaphone",
+};
+
+// Ítems comunes a cualquier departamento (siempre se agregan a la precarga).
+const WRAP_COMUN: WrapItem[] = [
+  { categoria: "Espacio", item: "Set/localización verificado por el responsable antes de irse", hecho: "No" },
+  { categoria: "Documentación", item: "Material entregado a Producción (tarjetas/archivos/partes) confirmado", hecho: "No" },
+  { categoria: "Documentación", item: "Incidencias del día reportadas, si hubo", hecho: "No" },
+];
+
+// Ítems específicos por departamento — reales y distintos entre sí, no una
+// plantilla genérica repetida con el nombre del depto cambiado.
+const WRAP_SUGERIDOS: Record<string, WrapItem[]> = {
+  "Fotografía": [
+    { categoria: "Equipo", item: "Cámaras devueltas a casa de alquiler / almacén", hecho: "No" },
+    { categoria: "Equipo", item: "Ópticas revisadas y guardadas en sus maletas", hecho: "No" },
+    { categoria: "Equipo", item: "Baterías puestas a cargar o devueltas", hecho: "No" },
+    { categoria: "Equipo", item: "Tarjetas de medios descargadas y verificadas por checksum", hecho: "No" },
+    { categoria: "Equipo", item: "Monitores y video-assist desconectados y guardados", hecho: "No" },
+    { categoria: "Espacio", item: "Set de cámara desmontado (trípodes, dolly, raíles)", hecho: "No" },
+    { categoria: "Documentación", item: "Reporte de cámara del día entregado a Producción", hecho: "No" },
+    { categoria: "Documentación", item: "Lista de material dañado o perdido, si hubo", hecho: "No" },
+  ],
+  "Arte": [
+    { categoria: "Equipo", item: "Herramientas de attrezzo devueltas al taller", hecho: "No" },
+    { categoria: "Equipo", item: "Inventario de piezas de alquiler revisado contra la lista de salida", hecho: "No" },
+    { categoria: "Espacio", item: "Decorado restaurado a condición original (compromiso con el propietario de la locación)", hecho: "No" },
+    { categoria: "Espacio", item: "Fotos de 'antes' comparadas con el estado de salida", hecho: "No" },
+    { categoria: "Espacio", item: "Objetos sensibles/frágiles embalados y guardados bajo llave", hecho: "No" },
+    { categoria: "Documentación", item: "Parte de daños o desgaste de attrezzo entregado a Producción", hecho: "No" },
+    { categoria: "Documentación", item: "Inventario de arte actualizado para la próxima jornada", hecho: "No" },
+  ],
+  "Sonido": [
+    { categoria: "Equipo", item: "Micrófonos y petacas devueltos y cargando", hecho: "No" },
+    { categoria: "Equipo", item: "Grabadora descargada y backup 3-2-1 verificado", hecho: "No" },
+    { categoria: "Equipo", item: "Cableado y pértigas revisados y guardados", hecho: "No" },
+    { categoria: "Documentación", item: "Reporte de sonido del día (notas de toma) entregado a Producción", hecho: "No" },
+  ],
+  "Producción": [
+    { categoria: "Documentación", item: "Parte de producción del día cerrado y firmado", hecho: "No" },
+    { categoria: "Documentación", item: "Horas extra y descansos del equipo registrados", hecho: "No" },
+    { categoria: "Espacio", item: "Cierre de locación confirmado con el propietario/ayuntamiento", hecho: "No" },
+  ],
+  "Vestuario/Maquillaje": [
+    { categoria: "Equipo", item: "Vestuario revisado, lavado si corresponde y colgado por personaje", hecho: "No" },
+    { categoria: "Equipo", item: "Productos de maquillaje/caracterización guardados y repuestos anotados", hecho: "No" },
+    { categoria: "Documentación", item: "Fotos de continuidad de vestuario/maquillaje del día archivadas", hecho: "No" },
+  ],
+  "Reparto": [
+    { categoria: "Documentación", item: "Marcas de continuidad física del día registradas", hecho: "No" },
+  ],
+  "Making of": [
+    { categoria: "Equipo", item: "Tarjetas de BTS descargadas y respaldadas", hecho: "No" },
+    { categoria: "Documentación", item: "Restricciones de uso del material del día confirmadas", hecho: "No" },
+  ],
+  "Dirección": [
+    { categoria: "Documentación", item: "Decisiones de visionado/dailies del día cerradas", hecho: "No" },
+  ],
+};
+
+function WrapBoard({
+  columnas,
+  filas,
+  editable,
+  onCrear,
+  onGuardar,
+  onBorrar,
+}: {
+  columnas: Columna[];
+  filas: Fila[];
+  editable: boolean;
+  onCrear: (datos?: Record<string, string>) => void;
+  onGuardar: (id: string, datos: Record<string, string>, filaActual?: Fila) => void;
+  onBorrar: (id: string) => void;
+}) {
+  const colDepto = columnas.find((c) => c.key === "departamento");
+  const colFecha = columnas.find((c) => c.key === "fecha");
+  const colItems = columnas.find((c) => c.key === "items");
+  const colIncidencias = columnas.find((c) => c.key === "incidencias");
+  const colMaterial = columnas.find((c) => c.key === "material_entregado");
+  const colResponsable = columnas.find((c) => c.key === "responsable");
+  const colEstado = columnas.find((c) => c.key === "estado");
+
+  const deptosUsados = new Set(filas.map((f) => f.datos?.[colDepto?.key ?? "departamento"] ?? ""));
+  const deptosDisponibles = (colDepto?.opciones ?? []).filter((op) => !deptosUsados.has(op));
+
+  function set(f: Fila, key: string, v: string) {
+    onGuardar(f.id, { ...f.datos, [key]: v }, f);
+  }
+
+  function agregarDepto(depto: string) {
+    const items = [...WRAP_COMUN, ...(WRAP_SUGERIDOS[depto] ?? [])];
+    onCrear({ departamento: depto, items: JSON.stringify(items), estado: "Pendiente" });
+  }
+
+  const totalDeptos = filas.length;
+  const deptosLiberados = filas.filter((f) => f.datos?.[colEstado?.key ?? "estado"] === "Set liberado").length;
+  const wrapGlobal = filas.reduce(
+    (acc, f) => {
+      const { hechos, total } = wrapProgreso(parseArr<WrapItem>(f.datos?.[colItems?.key ?? "items"]));
+      return { hechos: acc.hechos + hechos, total: acc.total + total };
+    },
+    { hechos: 0, total: 0 }
+  );
+  const pctGlobal = wrapGlobal.total > 0 ? Math.round((wrapGlobal.hechos / wrapGlobal.total) * 100) : 0;
+
+  return (
+    <div className="hp-wrap-wrap">
+      {totalDeptos > 0 && (
+        <div className="hp-wrap-resumen">
+          <div className="hp-wrap-resumen-stat">
+            <span className="hp-wrap-resumen-n">{deptosLiberados}/{totalDeptos}</span>
+            <span className="hp-wrap-resumen-l">deptos. con set liberado</span>
+          </div>
+          <div className="hp-wrap-resumen-bar"><div className="hp-wrap-resumen-bar-fill" style={{ width: `${pctGlobal}%` }} /></div>
+          <span className="hp-wrap-resumen-pct">{pctGlobal}% de ítems de wrap confirmados en total</span>
+        </div>
+      )}
+
+      <div className="hp-wrap-grid">
+        {filas.map((f) => {
+          const depto = f.datos?.[colDepto?.key ?? "departamento"] ?? "";
+          const accent = WRAP_ACCENT[depto] ?? "var(--acc)";
+          const icono: IconName = WRAP_ICON[depto] ?? "checklist";
+          const items = parseArr<WrapItem>(f.datos?.[colItems?.key ?? "items"]);
+          const { hechos, total } = wrapProgreso(items);
+          const pct = total > 0 ? Math.round((hechos / total) * 100) : 0;
+          const liberado = f.datos?.[colEstado?.key ?? "estado"] === "Set liberado";
+
+          function setItems(next: WrapItem[]) {
+            set(f, colItems?.key ?? "items", JSON.stringify(next));
+          }
+          function toggleItem(idx: number) {
+            if (!editable) return;
+            const next = items.map((it, i) => (i === idx ? { ...it, hecho: it.hecho === "Sí" ? "No" : "Sí" } : it));
+            setItems(next);
+          }
+          function agregarItem(categoria: string) {
+            setItems([...items, { categoria, item: "", hecho: "No" }]);
+          }
+          function borrarItem(idx: number) {
+            setItems(items.filter((_, i) => i !== idx));
+          }
+
+          return (
+            <div className={`hp-wrap-card${liberado ? " on" : ""}`} key={f.id} style={{ "--wrap-accent": accent } as React.CSSProperties}>
+              <div className="hp-wrap-head">
+                <span className="hp-wrap-icono" style={{ color: accent }}><Icon name={icono} /></span>
+                <span className="hp-wrap-depto">{depto || "—"}</span>
+                {liberado && <span className="hp-wrap-badge">Set liberado</span>}
+                {editable && <button className="hp-del" onClick={() => onBorrar(f.id)} title="Eliminar">✕</button>}
+              </div>
+
+              {colFecha && (
+                <input
+                  className="hp-wrap-fecha"
+                  type="date"
+                  defaultValue={f.datos?.[colFecha.key] ?? ""}
+                  readOnly={!editable}
+                  onBlur={(e) => set(f, colFecha.key, e.target.value)}
+                  onChange={(e) => editable && set(f, colFecha.key, e.target.value)}
+                />
+              )}
+
+              <div className="hp-wrap-progreso">
+                <div className="hp-wrap-bar"><div className="hp-wrap-bar-fill" style={{ width: `${pct}%` }} /></div>
+                <span className="hp-wrap-progreso-txt">{hechos}/{total} confirmado{total === 1 ? "" : "s"}</span>
+              </div>
+
+              {WRAP_CATEGORIAS.map((cat) => {
+                const itemsCat = items
+                  .map((it, idx) => ({ ...it, idx }))
+                  .filter((it) => it.categoria === cat);
+                if (itemsCat.length === 0 && !editable) return null;
+                return (
+                  <div className="hp-wrap-cat" key={cat}>
+                    <span className="hp-wrap-cat-label">{cat}</span>
+                    {itemsCat.map(({ item, hecho, idx }) => (
+                      <div className={`hp-wrap-item${hecho === "Sí" ? " on" : ""}`} key={idx}>
+                        <button
+                          type="button"
+                          className="hp-wrap-check"
+                          onClick={() => toggleItem(idx)}
+                          disabled={!editable}
+                          aria-pressed={hecho === "Sí"}
+                          title={hecho === "Sí" ? "Confirmado" : "Marcar como confirmado"}
+                        >
+                          {hecho === "Sí" ? "✓" : ""}
+                        </button>
+                        <input
+                          className="hp-wrap-item-text"
+                          defaultValue={item}
+                          placeholder="Ítem de wrap"
+                          readOnly={!editable}
+                          onBlur={(e) => {
+                            const next = items.map((q, i) => (i === idx ? { ...q, item: e.target.value } : q));
+                            setItems(next);
+                          }}
+                        />
+                        {editable && (
+                          <button className="hp-wrap-item-del" onClick={() => borrarItem(idx)} title="Eliminar ítem">✕</button>
+                        )}
+                      </div>
+                    ))}
+                    {editable && (
+                      <button className="hp-wrap-item-add" onClick={() => agregarItem(cat)}>+ Agregar a {cat}</button>
+                    )}
+                  </div>
+                );
+              })}
+
+              {colIncidencias && (
+                <textarea
+                  className="hp-wrap-field"
+                  defaultValue={f.datos?.[colIncidencias.key] ?? ""}
+                  placeholder={colIncidencias.label}
+                  readOnly={!editable}
+                  onBlur={(e) => set(f, colIncidencias.key, e.target.value)}
+                  rows={2}
+                />
+              )}
+              {colMaterial && (
+                <textarea
+                  className="hp-wrap-field"
+                  defaultValue={f.datos?.[colMaterial.key] ?? ""}
+                  placeholder={colMaterial.label}
+                  readOnly={!editable}
+                  onBlur={(e) => set(f, colMaterial.key, e.target.value)}
+                  rows={2}
+                />
+              )}
+              {colResponsable && (
+                <input
+                  className="hp-wrap-responsable"
+                  defaultValue={f.datos?.[colResponsable.key] ?? ""}
+                  placeholder={colResponsable.label}
+                  readOnly={!editable}
+                  onBlur={(e) => set(f, colResponsable.key, e.target.value)}
+                />
+              )}
+
+              {colEstado && (
+                <div className="hp-wrap-estado-row">
+                  <EstadoSeg
+                    valor={f.datos?.[colEstado.key] ?? ""}
+                    opciones={colEstado.opciones ?? []}
+                    onPick={(v) => set(f, colEstado.key, v)}
+                    editable={editable}
+                    color
+                  />
+                  {editable && !liberado && total > 0 && pct === 100 && (
+                    <button className="hp-wrap-liberar" onClick={() => set(f, colEstado.key, "Set liberado")}>
+                      Liberar set
+                    </button>
+                  )}
+                </div>
+              )}
+            </div>
+          );
+        })}
+      </div>
+
+      {editable && deptosDisponibles.length > 0 && (
+        <div className="hp-wrap-agregar">
+          <span className="hp-wrap-agregar-label">Agregar checklist de departamento</span>
+          <div className="hp-wrap-agregar-row">
+            {deptosDisponibles.map((depto) => {
+              const accent = WRAP_ACCENT[depto] ?? "var(--acc)";
+              const icono: IconName = WRAP_ICON[depto] ?? "checklist";
+              return (
+                <button
+                  key={depto}
+                  className="hp-wrap-agregar-btn"
+                  style={{ "--wrap-accent": accent } as React.CSSProperties}
+                  onClick={() => agregarDepto(depto)}
+                >
+                  <Icon name={icono} /> {depto}
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      )}
+
+      {filas.length === 0 && !editable && (
+        <div className="hp-tabla-empty">
+          <span className="hex"></span>
+          <p>Sin checklists de wrap todavía.</p>
+        </div>
+      )}
+    </div>
+  );
+}
+
+// ===========================================================================
+// FIGURACIÓN — Instrucciones de figuración por jornada (rep-instrucciones-figuracion)
+// El coordinador de figuración no administra figurantes uno por uno (eso ya
+// lo hace "Listado de figuración/extras por escena" de 2ª Asistencia de
+// Dirección, por cantidad/perfil para cubrir la escena) — administra GRUPOS
+// ya convocados que necesitan instrucciones concretas de plató el día de
+// rodaje: dónde se juntan, a qué hora, cómo van vestidos, dónde se paran y
+// qué se mueven, y si ya recibieron y entendieron esas instrucciones.
+// Patrón elegido (de 3 evaluados, ver necesidad.md): bandeja de tarjetas por
+// grupo, agrupadas por jornada, colapsadas por defecto (lo que se necesita
+// de un vistazo corriendo por el set) con detalle completo al tocarlas (lo
+// que se necesita una vez, antes de dar la instrucción) — ni una tabla de
+// celdas, ni un Gantt (no hay solapamiento temporal real entre grupos que
+// amerite una línea de tiempo), ni una grilla de fotos (la info no es
+// mayormente visual, es instructiva).
+// ===========================================================================
+const EJ_FIGURACION_INSTR: Ejemplo[] = [
+  {
+    jornada: "2026-12-02",
+    grupo: "Asamblea del pueblo — fila central",
+    escena: "Esc. 42 — Asamblea",
+    hora_citacion: "06:30",
+    punto_reunion: "Carpa de figuración, acceso norte",
+    num_figurantes: "25",
+    confirmados: "25",
+    estado: "Listo",
+    vestuario: "Ropa de calle de época, tonos tierra/gris oscuro. Sin estampados, sin logos visibles, sin relojes ni gafas modernas. Abrigo si hace frío (vestuario lo provee).",
+    posicion: "Ocupan las 6 filas centrales de la plaza, de cara al estrado. Las primeras 2 filas son los figurantes destacados (ver grupo \"Primera fila — reacciones\"). Marca de pie con cinta gris en el suelo, no moverse de la marca hasta la claqueta de corte.",
+    movimiento: "Al grito del orador (línea del guion \"¡Esto no puede seguir así!\") giran la cabeza hacia la izquierda y murmuran entre sí 3-4 segundos. No aplaudir, no levantar las manos salvo indicación directa de 2ª asistencia en el momento.",
+    foto_referencia: "",
+    notas: "Grupo numeroso: dividir la citación en 2 tandas de 15 min en el punto de reunión para no saturar maquillaje.",
+  },
+  {
+    jornada: "2026-12-02",
+    grupo: "Primera fila — reacciones",
+    escena: "Esc. 42 — Asamblea",
+    hora_citacion: "06:00",
+    punto_reunion: "Carpa de figuración, acceso norte",
+    num_figurantes: "6",
+    confirmados: "4",
+    estado: "Enviadas",
+    vestuario: "Igual que el grupo general, pero sin sombrero (necesitamos ver la cara en primer plano). Vestuario ya fue a prueba el 28/11 — llevar la misma prenda asignada en el perchero con su nombre.",
+    posicion: "Primeras 2 filas, posiciones marcadas A1 a A6 en el plano de planta (ver desglose de ADD). Cuerpo ligeramente girado hacia el estrado, nunca de espaldas a cámara 1.",
+    movimiento: "Reacción individual dirigida por el director en el momento (no ensayar gesto propio). Mantenerse en silencio hasta la señal.",
+    foto_referencia: "",
+    notas: "Son los 6 figurantes destacados con línea de continuidad — avisar a Reparto secundario si alguno falta, necesitan doble para raccord.",
+  },
+  {
+    jornada: "2026-12-02",
+    grupo: "Guardias — fondo de plaza",
+    escena: "Esc. 42 — Asamblea",
+    hora_citacion: "07:00",
+    punto_reunion: "Vestuario — tienda de atrezzo militar",
+    num_figurantes: "8",
+    confirmados: "8",
+    estado: "Confirmado",
+    vestuario: "Uniforme de guardia de atrezzo (ya numerado por talla en la tienda). Casco puesto siempre en cámara, correa cerrada. Lanza de atrezzo según el peso real — avisar si alguien no puede sostenerla 2h.",
+    posicion: "Flancos este y oeste de la plaza, en fila de a dos, de espaldas al muro. No bloquear la salida de emergencia marcada en el suelo.",
+    movimiento: "Postura estática de firmes durante todo el discurso. Solo se mueven si 1AD da la orden de \"dispersar a la multitud\" en la segunda mitad de la escena.",
+    foto_referencia: "",
+    notas: "Attrezzo entrega y retira el arma de atrezzo cada vez — nunca queda en manos del figurante fuera de toma.",
+  },
+  {
+    jornada: "2026-12-03",
+    grupo: "Mercado — tenderos y compradores",
+    escena: "Esc. 51 — Mercado de la mañana",
+    hora_citacion: "05:45",
+    punto_reunion: "Plaza mayor, puesto de producción",
+    num_figurantes: "18",
+    confirmados: "9",
+    estado: "Por preparar",
+    vestuario: "Mitad tenderos (mandil de trabajo + manchas de atrezzo) / mitad compradores (ropa de calle de época, cesta o bolsa de tela que entrega Attrezzo).",
+    posicion: "Tenderos fijos en los 6 puestos ya montados (ver plano de Arte). Compradores circulan en bucle por el pasillo central, sin cruzar el eje de cámara marcado con cinta roja.",
+    movimiento: "Circulación continua en bucle de fondo, ritmo natural de mercado — nunca mirar a cámara, nunca detenerse frente al objetivo.",
+    foto_referencia: "",
+    notas: "Grupo nuevo, primera jornada — hacer ensayo de bloqueo 30 min antes de la hora de rodaje real.",
+  },
+];
+
+// Backup y verificación de material (checksum) — DIT. Rebote real de Nico
+// (28/11): "el aspecto de tabla de celdas me genera rechazo... diseño
+// innovador y revolucionario". Reemplaza la tabla genérica por un panel
+// centrado en lo que un DIT real mira primero: ¿coincide el checksum de
+// cada copia con el origen (sí/no/pendiente), y cuántas copias reales
+// confirmadas tengo contra las 2 mínimas del protocolo 3-2-1 antes de
+// animarme a formatear la tarjeta?
+type DitCopia = { destino?: string; checksum_copia?: string; coincide?: string };
+
+function DitBackupBoard({
+  columnas,
+  filas,
+  editable,
+  departamento,
+  herramientaId,
+  onCrear,
+  onGuardar,
+  onBorrar,
+}: {
+  columnas: Columna[];
+  filas: Fila[];
+  editable: boolean;
+  departamento: string;
+  herramientaId: string;
+  onCrear: () => void;
+  onGuardar: (id: string, datos: Record<string, string>, filaActual?: Fila) => void;
+  onBorrar: (id: string) => void;
+}) {
+  const colSoporte = columnas.find((c) => c.key === "soporte");
+  const colFecha = columnas.find((c) => c.key === "fecha_descarga");
+  const colEscenas = columnas.find((c) => c.key === "escenas");
+  const colTamano = columnas.find((c) => c.key === "tamano_gb");
+  const colChecksumOrigen = columnas.find((c) => c.key === "checksum_origen");
+  const colCopias = columnas.find((c) => c.key === "copias");
+  const colFormateada = columnas.find((c) => c.key === "tarjeta_formateada");
+  const colMhl = columnas.find((c) => c.key === "mhl");
+
+  function set(f: Fila, key: string, v: string) {
+    onGuardar(f.id, { ...f.datos, [key]: v }, f);
+  }
+
+  return (
+    <div className="hp-dit-wrap">
+      <div className="hp-dit-grid">
+        {filas.map((f) => {
+          const copias = parseArr<DitCopia>(f.datos?.[colCopias?.key ?? "copias"]);
+          const okCount = copias.filter((c) => c.coincide === "Sí").length;
+          const badCount = copias.filter((c) => c.coincide === "No").length;
+          const minimoReal = Math.max(2, copias.length);
+          const pct = minimoReal > 0 ? Math.round((okCount / minimoReal) * 100) : 0;
+          const puedeFormatear = okCount >= 2 && badCount === 0;
+          const formateada = f.datos?.[colFormateada?.key ?? "tarjeta_formateada"]?.startsWith("Sí");
+          return (
+            <DitCard
+              key={f.id}
+              f={f}
+              editable={editable}
+              departamento={departamento}
+              herramientaId={herramientaId}
+              colSoporte={colSoporte}
+              colFecha={colFecha}
+              colEscenas={colEscenas}
+              colTamano={colTamano}
+              colChecksumOrigen={colChecksumOrigen}
+              colCopias={colCopias}
+              colMhl={colMhl}
+              copias={copias}
+              okCount={okCount}
+              badCount={badCount}
+              pct={pct}
+              puedeFormatear={puedeFormatear}
+              formateada={!!formateada}
+              onSet={set}
+              onBorrar={onBorrar}
+            />
+          );
+        })}
+      </div>
+
+      {editable && (
+        <button className="hp-dit-add" onClick={onCrear}>
+          <Icon name="plus" /> Agregar tarjeta de backup
+        </button>
+      )}
+
+      {filas.length === 0 && !editable && (
+        <div className="hp-tabla-empty">
+          <span className="hex"></span>
+          <p>Sin backups registrados todavía.</p>
+        </div>
+      )}
+    </div>
+  );
+}
+
+function DitCard({
+  f,
+  editable,
+  departamento,
+  herramientaId,
+  colSoporte,
+  colFecha,
+  colEscenas,
+  colTamano,
+  colChecksumOrigen,
+  colCopias,
+  colMhl,
+  copias,
+  okCount,
+  badCount,
+  pct,
+  puedeFormatear,
+  formateada,
+  onSet,
+  onBorrar,
+}: {
+  f: Fila;
+  editable: boolean;
+  departamento: string;
+  herramientaId: string;
+  colSoporte?: Columna;
+  colFecha?: Columna;
+  colEscenas?: Columna;
+  colTamano?: Columna;
+  colChecksumOrigen?: Columna;
+  colCopias?: Columna;
+  colMhl?: Columna;
+  copias: DitCopia[];
+  okCount: number;
+  badCount: number;
+  pct: number;
+  puedeFormatear: boolean;
+  formateada: boolean;
+  onSet: (f: Fila, key: string, v: string) => void;
+  onBorrar: (id: string) => void;
+}) {
+  const [abierta, setAbierta] = useState(false);
+  const checksumOrigen = f.datos?.[colChecksumOrigen?.key ?? "checksum_origen"] ?? "";
+
+  function setCopias(next: DitCopia[]) {
+    onSet(f, colCopias?.key ?? "copias", JSON.stringify(next));
+  }
+  function addCopia() {
+    setCopias([...copias, { coincide: "Pendiente" }]);
+  }
+  function setCopia(i: number, key: keyof DitCopia, v: string) {
+    setCopias(copias.map((c, idx) => (idx === i ? { ...c, [key]: v } : c)));
+  }
+  function delCopia(i: number) {
+    setCopias(copias.filter((_, idx) => idx !== i));
+  }
+
+  const tono = badCount > 0 ? "bad" : puedeFormatear ? "ok" : "warn";
+
+  return (
+    <div className={`hp-dit-card tono-${tono}${formateada ? " formateada" : ""}`}>
+      <div className="hp-dit-head" onClick={() => setAbierta((v) => !v)}>
+        <span className="hp-dit-icono"><Icon name="cube" /></span>
+        <div className="hp-dit-head-txt">
+          <input
+            className="hp-dit-soporte"
+            defaultValue={f.datos?.[colSoporte?.key ?? "soporte"] ?? ""}
+            placeholder={colSoporte?.label ?? "Soporte"}
+            readOnly={!editable}
+            onClick={(e) => e.stopPropagation()}
+            onBlur={(e) => onSet(f, colSoporte?.key ?? "soporte", e.target.value)}
+          />
+          <span className="hp-dit-meta">
+            {f.datos?.[colFecha?.key ?? "fecha_descarga"] || "sin fecha"} · {f.datos?.[colTamano?.key ?? "tamano_gb"] || "?"} GB
+          </span>
+        </div>
+        {formateada && <span className="hp-dit-badge-formateada"><Icon name="check" /> Formateada</span>}
+        <button className="hp-dit-chevron" title={abierta ? "Colapsar" : "Expandir"}>
+          <Icon name={abierta ? "chevron-up" : "chevron-down"} />
+        </button>
+        {editable && <button className="hp-del" onClick={(e) => { e.stopPropagation(); onBorrar(f.id); }} title="Eliminar">✕</button>}
+      </div>
+
+      <div className="hp-dit-checksum-row">
+        <div className="hp-dit-checksum-origen">
+          <span className="hp-dit-checksum-label"><Icon name="key" /> Origen</span>
+          <code>{checksumOrigen || "— sin checksum —"}</code>
+        </div>
+        <div className="hp-dit-copias-chips">
+          {copias.length === 0 && <span className="hp-dit-sin-copias">Sin copias todavía</span>}
+          {copias.map((c, i) => (
+            <span key={i} className={`hp-dit-chip estado-${c.coincide === "Sí" ? "ok" : c.coincide === "No" ? "bad" : "pend"}`} title={c.destino || "Copia sin destino"}>
+              <Icon name={c.coincide === "Sí" ? "check" : c.coincide === "No" ? "x" : "upload"} />
+              {c.destino || `Copia ${i + 1}`}
+            </span>
+          ))}
+        </div>
+      </div>
+
+      <div className="hp-dit-321">
+        <div className="hp-dit-321-bar"><div className="hp-dit-321-fill" style={{ width: `${Math.min(100, pct)}%` }} /></div>
+        <span className="hp-dit-321-txt">
+          {okCount}/2 copias mínimas verificadas{badCount > 0 ? ` · ${badCount} con mismatch` : ""}
+        </span>
+        {puedeFormatear ? (
+          <span className="hp-dit-ok-formatear"><Icon name="shield" /> Listo para formatear</span>
+        ) : (
+          <span className="hp-dit-no-formatear">No formatear todavía</span>
+        )}
+      </div>
+
+      {abierta && (
+        <div className="hp-dit-detalle">
+          {colEscenas && (
+            <textarea
+              className="hp-dit-escenas"
+              defaultValue={f.datos?.[colEscenas.key] ?? ""}
+              placeholder={colEscenas.label}
+              readOnly={!editable}
+              rows={2}
+              onBlur={(e) => onSet(f, colEscenas.key, e.target.value)}
+            />
+          )}
+          <label className="hp-dit-field">
+            <span>{colChecksumOrigen?.label ?? "Checksum de origen"}</span>
+            <input
+              defaultValue={checksumOrigen}
+              readOnly={!editable}
+              onBlur={(e) => onSet(f, colChecksumOrigen?.key ?? "checksum_origen", e.target.value)}
+            />
+          </label>
+
+          <div className="hp-dit-copias-detalle">
+            <span className="hp-dit-copias-label">Copias verificadas</span>
+            {copias.map((c, i) => (
+              <div className="hp-dit-copia-row" key={i}>
+                <input
+                  placeholder="Destino (disco/LTO/nube)"
+                  defaultValue={c.destino ?? ""}
+                  readOnly={!editable}
+                  onBlur={(e) => setCopia(i, "destino", e.target.value)}
+                />
+                <input
+                  placeholder="Checksum de la copia"
+                  defaultValue={c.checksum_copia ?? ""}
+                  readOnly={!editable}
+                  onBlur={(e) => setCopia(i, "checksum_copia", e.target.value)}
+                />
+                <EstadoSeg
+                  valor={c.coincide ?? ""}
+                  opciones={["Sí", "No", "Pendiente"]}
+                  onPick={(v) => setCopia(i, "coincide", v)}
+                  editable={editable}
+                  chip
+                  color
+                />
+                {editable && <button className="hp-del" onClick={() => delCopia(i)} title="Quitar copia">✕</button>}
+              </div>
+            ))}
+            {editable && <div className="hp-etb-add-line" onClick={addCopia}>+ Agregar copia</div>}
+          </div>
+
+          {colMhl && (
+            <div className="hp-dit-mhl">
+              <span className="hp-dit-mhl-label"><Icon name="file-text" /> {colMhl.label}</span>
+              <ArchivoCell
+                path={f.datos?.[colMhl.key] ?? ""}
+                editable={editable}
+                departamento={departamento}
+                herramientaId={herramientaId}
+                filaId={f.id}
+                colKey={colMhl.key}
+                onSave={(v) => onSet(f, colMhl.key, v)}
+              />
+            </div>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}
+
+function tonoEstadoFiguracion(estado: string): "ok" | "warn" | "bad" | "info" | "neutral" {
+  const v = estado.toLowerCase();
+  if (v.includes("listo")) return "ok";
+  if (v.includes("confirmado")) return "ok";
+  if (v.includes("ensayo") || v.includes("ajuste")) return "info";
+  if (v.includes("enviadas")) return "warn";
+  return "neutral";
+}
+
+function InstruccionesFiguracionBoard({
+  columnas,
+  filas,
+  editable: editableProp,
+  departamento,
+  herramientaId,
+  onCrear,
+  onGuardar,
+  onBorrar,
+}: {
+  columnas: Columna[];
+  filas: Fila[];
+  editable: boolean;
+  departamento: string;
+  herramientaId: string;
+  onCrear: (datos?: Record<string, string>) => void;
+  onGuardar: (id: string, datos: Record<string, string>, filaActual?: Fila) => void;
+  onBorrar: (id: string) => void;
+}) {
+  const t = useTranslations("hp");
+  const hayFilas = filas.length > 0;
+  const filasEff = hayFilas ? filas : ghostFilas(EJ_FIGURACION_INSTR);
+  const editable = editableProp && hayFilas;
+  const [abiertoId, setAbiertoId] = useState<string | null>(null);
+
+  const colJornada = columnas.find((c) => c.key === "jornada");
+  const colGrupo = columnas.find((c) => c.key === "grupo");
+  const colEscena = columnas.find((c) => c.key === "escena");
+  const colHora = columnas.find((c) => c.key === "hora_citacion");
+  const colPunto = columnas.find((c) => c.key === "punto_reunion");
+  const colNum = columnas.find((c) => c.key === "num_figurantes");
+  const colConf = columnas.find((c) => c.key === "confirmados");
+  const colEstado = columnas.find((c) => c.key === "estado");
+  const colVestuario = columnas.find((c) => c.key === "vestuario");
+  const colPosicion = columnas.find((c) => c.key === "posicion");
+  const colMovimiento = columnas.find((c) => c.key === "movimiento");
+  const colFoto = columnas.find((c) => c.key === "foto_referencia");
+  const colNotas = columnas.find((c) => c.key === "notas");
+
+  const val = (f: Fila, c?: Columna) => (c ? f.datos?.[c.key] ?? "" : "");
+  function set(f: Fila, key: string, v: string) {
+    onGuardar(f.id, { ...f.datos, [key]: v }, f);
+  }
+
+  const grupos = Object.entries(
+    filasEff.reduce<Record<string, Fila[]>>((acc, f) => {
+      const jornada = val(f, colJornada) || "Sin jornada asignada";
+      (acc[jornada] ??= []).push(f);
+      return acc;
+    }, {})
+  ).sort(([a], [b]) => a.localeCompare(b));
+
+  return (
+    <div className="hp-figu-wrap">
+      {!hayFilas && editableProp && <AdoptarEjemplos ejemplos={EJ_FIGURACION_INSTR} onCrear={onCrear} />}
+
+      {grupos.map(([jornada, fs]) => {
+        const totalFigurantes = fs.reduce((acc, f) => acc + (parseInt(val(f, colNum), 10) || 0), 0);
+        const totalConfirmados = fs.reduce((acc, f) => acc + (parseInt(val(f, colConf), 10) || 0), 0);
+        return (
+          <div className="hp-figu-jornada" key={jornada}>
+            <div className="hp-figu-jhdr">
+              <Icon name="calendar" />
+              <span className="hp-figu-jfecha">{jornada}</span>
+              <span className="hp-figu-jgrupos">{fs.length} grupo{fs.length === 1 ? "" : "s"}</span>
+              <span className="hp-figu-jfigurantes">
+                <Icon name="users" /> {totalConfirmados}/{totalFigurantes} confirmados
+              </span>
+            </div>
+
+            <div className="hp-figu-lista">
+              {fs.map((f) => {
+                const abierto = abiertoId === f.id;
+                const estado = val(f, colEstado);
+                const tono = tonoEstadoFiguracion(estado);
+                const num = parseInt(val(f, colNum), 10) || 0;
+                const conf = parseInt(val(f, colConf), 10) || 0;
+                const pct = num > 0 ? Math.min(100, Math.round((conf / num) * 100)) : 0;
+
+                const ringR = 15.5;
+                const ringC = 2 * Math.PI * ringR;
+                return (
+                  <div
+                    className={`hp-figu-card tono-${tono}${abierto ? " on" : ""}`}
+                    key={f.id}
+                  >
+                    <button
+                      type="button"
+                      className="hp-figu-cardhead"
+                      onClick={() => setAbiertoId(abierto ? null : f.id)}
+                      aria-expanded={abierto}
+                    >
+                      <div className="hp-figu-cardhead-top">
+                        <div className="hp-figu-ring" role="img" aria-label={`${conf} de ${num} confirmaron recepción`}>
+                          <svg viewBox="0 0 36 36">
+                            <circle className="hp-figu-ring-bg" cx="18" cy="18" r={ringR} />
+                            <circle
+                              className="hp-figu-ring-fill"
+                              cx="18" cy="18" r={ringR}
+                              strokeDasharray={`${ringC}`}
+                              strokeDashoffset={`${ringC * (1 - pct / 100)}`}
+                            />
+                          </svg>
+                          <span className="hp-figu-ring-txt">{num > 0 ? `${conf}/${num}` : "—"}</span>
+                        </div>
+                        <div className="hp-figu-cardhead-info">
+                          <span className="hp-figu-nombre">{val(f, colGrupo) || t("noTitle")}</span>
+                          <div className="hp-figu-meta">
+                            <span className="hp-figu-escena">{val(f, colEscena) || "—"}</span>
+                            <span className="hp-figu-hora"><Icon name="clock" /> {val(f, colHora) || "—"}</span>
+                          </div>
+                        </div>
+                        <span className="hp-figu-badge-estado">{estado || "—"}</span>
+                        {editable && !esGhost(f) && (
+                          <span
+                            className="hp-del"
+                            role="button"
+                            tabIndex={0}
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              onBorrar(f.id);
+                            }}
+                            title={t("delete")}
+                          >
+                            ✕
+                          </span>
+                        )}
+                        <Icon name={abierto ? "chevron-up" : "chevron-down"} />
+                      </div>
+                      {!abierto && colVestuario && val(f, colVestuario) && (
+                        <p className="hp-figu-preview">{val(f, colVestuario)}</p>
+                      )}
+                    </button>
+
+                    {abierto && (
+                      <div className="hp-figu-detalle">
+                        <div className="hp-figu-row2">
+                          <input
+                            className="hp-figu-input"
+                            defaultValue={val(f, colGrupo)}
+                            placeholder={colGrupo?.label ?? "Grupo"}
+                            readOnly={!editable}
+                            onBlur={(e) => colGrupo && set(f, colGrupo.key, e.target.value)}
+                          />
+                          <input
+                            className="hp-figu-input"
+                            defaultValue={val(f, colEscena)}
+                            placeholder={colEscena?.label ?? "Escena"}
+                            readOnly={!editable}
+                            onBlur={(e) => colEscena && set(f, colEscena.key, e.target.value)}
+                          />
+                        </div>
+                        <div className="hp-figu-row2">
+                          <label className="hp-figu-field">
+                            <span><Icon name="clock" /> {colHora?.label ?? "Hora de citación"}</span>
+                            <input
+                              className="hp-figu-input"
+                              defaultValue={val(f, colHora)}
+                              placeholder="06:30"
+                              readOnly={!editable}
+                              onBlur={(e) => colHora && set(f, colHora.key, e.target.value)}
+                            />
+                          </label>
+                          <label className="hp-figu-field">
+                            <span><Icon name="map-pin" /> {colPunto?.label ?? "Punto de reunión"}</span>
+                            <input
+                              className="hp-figu-input"
+                              defaultValue={val(f, colPunto)}
+                              placeholder="Carpa de figuración"
+                              readOnly={!editable}
+                              onBlur={(e) => colPunto && set(f, colPunto.key, e.target.value)}
+                            />
+                          </label>
+                        </div>
+
+                        {colEstado && (
+                          <EstadoSeg
+                            valor={estado}
+                            opciones={colEstado.opciones ?? []}
+                            onPick={(v) => set(f, colEstado.key, v)}
+                            editable={editable}
+                            color
+                          />
+                        )}
+
+                        <div className="hp-figu-row2">
+                          <label className="hp-figu-field">
+                            <span><Icon name="users" /> {colNum?.label ?? "Nº de figurantes"}</span>
+                            <input
+                              className="hp-figu-input"
+                              type="number"
+                              min={0}
+                              defaultValue={val(f, colNum)}
+                              readOnly={!editable}
+                              onBlur={(e) => colNum && set(f, colNum.key, e.target.value)}
+                            />
+                          </label>
+                          <label className="hp-figu-field">
+                            <span><Icon name="check" /> {colConf?.label ?? "Confirmados"}</span>
+                            <input
+                              className="hp-figu-input"
+                              type="number"
+                              min={0}
+                              defaultValue={val(f, colConf)}
+                              readOnly={!editable}
+                              onBlur={(e) => colConf && set(f, colConf.key, e.target.value)}
+                            />
+                          </label>
+                        </div>
+
+                        {colVestuario && (
+                          <label className="hp-figu-field hp-figu-field-block">
+                            <span><Icon name="palette" /> {colVestuario.label}</span>
+                            <textarea
+                              className="hp-figu-textarea"
+                              defaultValue={val(f, colVestuario)}
+                              placeholder="Vestuario, colores, attrezzo que llevan…"
+                              readOnly={!editable}
+                              rows={3}
+                              onBlur={(e) => set(f, colVestuario.key, e.target.value)}
+                            />
+                          </label>
+                        )}
+
+                        {colPosicion && (
+                          <label className="hp-figu-field hp-figu-field-block">
+                            <span><Icon name="map-pin" /> {colPosicion.label}</span>
+                            <textarea
+                              className="hp-figu-textarea"
+                              defaultValue={val(f, colPosicion)}
+                              placeholder="Dónde se colocan, marcas de plató, bloqueo…"
+                              readOnly={!editable}
+                              rows={3}
+                              onBlur={(e) => set(f, colPosicion.key, e.target.value)}
+                            />
+                          </label>
+                        )}
+
+                        {colMovimiento && (
+                          <label className="hp-figu-field hp-figu-field-block">
+                            <span><Icon name="arrow-right" /> {colMovimiento.label}</span>
+                            <textarea
+                              className="hp-figu-textarea"
+                              defaultValue={val(f, colMovimiento)}
+                              placeholder="Qué hacen, cuándo se mueven, pie de acción…"
+                              readOnly={!editable}
+                              rows={3}
+                              onBlur={(e) => set(f, colMovimiento.key, e.target.value)}
+                            />
+                          </label>
+                        )}
+
+                        {colFoto && (
+                          <div className="hp-figu-field hp-figu-field-block">
+                            <span><Icon name="camera" /> {colFoto.label}</span>
+                            <ArchivoCell
+                              path={val(f, colFoto)}
+                              editable={editable}
+                              departamento={departamento}
+                              herramientaId={herramientaId}
+                              filaId={f.id}
+                              colKey={colFoto.key}
+                              onSave={(v) => set(f, colFoto.key, v)}
+                            />
+                          </div>
+                        )}
+
+                        {colNotas && (
+                          <label className="hp-figu-field hp-figu-field-block">
+                            <span><Icon name="message" /> {colNotas.label}</span>
+                            <textarea
+                              className="hp-figu-textarea"
+                              defaultValue={val(f, colNotas)}
+                              placeholder="Notas adicionales…"
+                              readOnly={!editable}
+                              rows={2}
+                              onBlur={(e) => set(f, colNotas.key, e.target.value)}
+                            />
+                          </label>
+                        )}
+                      </div>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        );
+      })}
+
+      {hayFilas && editable && (
+        <div className="hp-actions">
+          <button className="cp-btn cp-btn-acc" onClick={() => onCrear()}>+ Agregar grupo de figuración</button>
         </div>
       )}
     </div>
@@ -6881,7 +8595,7 @@ function parseArr<T>(s: string | undefined): T[] {
   }
 }
 
-const ENTIDAD_TABS_IDS = new Set(["ej-coproducciones", "ej-ayudas-subvenciones", "ej-agenda-ejecutivo", "ej-deliverables", "ej-notas-ejecutivo", "ej-derechos-pi", "ej-polizas-permisos", "dir-decisiones-visionado", "rrhh-plan-bienestar"]);
+const ENTIDAD_TABS_IDS = new Set(["ej-coproducciones", "ej-ayudas-subvenciones", "ej-agenda-ejecutivo", "ej-deliverables", "ej-notas-ejecutivo", "ej-derechos-pi", "ej-polizas-permisos", "dir-decisiones-visionado", "rrhh-plan-bienestar", "prod-checklist-vehiculos"]);
 
 // Debajo de las tarjetas de riesgo de "rrhh-plan-bienestar": todos los
 // empleados cargados a mano (sub-filas `empleados`, repetible) en una sola
@@ -6987,7 +8701,7 @@ type EntidadConfig = {
   listCols: string[];
   tabs: EntidadTab[];
   addLabel: string;
-  special?: "waterfall" | "subvencion-risk" | "categorias-filtro" | "buscador" | "derechos-vencimiento" | "polizas-vencimiento";
+  special?: "waterfall" | "subvencion-risk" | "categorias-filtro" | "buscador" | "derechos-vencimiento" | "polizas-vencimiento" | "vehiculo-alerta";
 };
 
 const ENTIDAD_TABS_CONFIG: Record<string, EntidadConfig> = {
@@ -7099,7 +8813,42 @@ const ENTIDAD_TABS_CONFIG: Record<string, EntidadConfig> = {
       { label: "Documentos", keys: ["documentos"] },
     ],
   },
+  "prod-checklist-vehiculos": {
+    titleKey: "matricula",
+    subtitleKey: "modelo",
+    listCols: ["responsable_actual", "revision_tecnica", "carnet_vencimiento"],
+    addLabel: "+ Agregar vehículo",
+    special: "vehiculo-alerta",
+    tabs: [
+      { label: "Resumen", keys: ["matricula", "modelo", "anio", "responsable_actual", "km_actual", "revision_tecnica", "carnet_vencimiento"] },
+      { label: "Kilometraje", keys: ["historial_km"] },
+      { label: "Combustible y gastos", keys: ["historial_gastos"] },
+      { label: "Carnet y responsable", keys: ["historial_responsables"] },
+      { label: "Mantenimiento", keys: ["mantenimiento"] },
+    ],
+  },
 };
+
+// Alertas críticas de una tarjeta de vehículo ("prod-checklist-vehiculos"):
+// carnet de conducir del responsable vencido, revisión técnica vencida, o
+// algún punto de mantenimiento marcado "Urgente" — exactamente lo que Nico
+// pidió poder ver "de un vistazo" sin entrar a la matrícula.
+function vehiculoAlertas(f: Fila): string[] {
+  const alertas: string[] = [];
+  const hoy = Date.now();
+  const carnet = f.datos?.carnet_vencimiento;
+  if (carnet && !isNaN(Date.parse(carnet)) && new Date(carnet).getTime() < hoy) {
+    alertas.push("Carnet del responsable vencido");
+  }
+  const revision = f.datos?.revision_tecnica;
+  if (revision && !isNaN(Date.parse(revision)) && new Date(revision).getTime() < hoy) {
+    alertas.push("Revisión técnica vencida");
+  }
+  for (const m of parseArr<Record<string, string>>(f.datos?.mantenimiento)) {
+    if (m.estado === "Urgente") alertas.push(`Mantenimiento urgente: ${m.item || "ítem"}`);
+  }
+  return alertas;
+}
 
 // Campo simple (no repetible) dentro de una pestaña.
 function EntidadCampo({
@@ -7385,16 +9134,18 @@ export function EntidadTabsBoard({
           {editable && <button className="cp-btn cp-btn-acc" onClick={() => onCrear()}>{t("addFirstRow")}</button>}
         </div>
       ) : (
-        <div className={herramientaId === "rrhh-plan-bienestar" ? "hp-etb-list hp-etb-list-rail" : "hp-etb-list"}>
+        <div className={herramientaId === "rrhh-plan-bienestar" ? "hp-etb-list hp-etb-list-rail" : herramientaId === "prod-checklist-vehiculos" ? "hp-etb-list hp-etb-list-grid" : "hp-etb-list"}>
           {visibles.map((f) => {
             const isRrhh = herramientaId === "rrhh-plan-bienestar";
             const rrhhOrigen = isRrhh ? (f.datos?.origen || "") : "";
             const rrhhAccentColor = isRrhh ? rrhhAccent(rrhhOrigen) : "";
             const rrhhEmpleadosN = isRrhh ? parseArr<Record<string, string>>(f.datos?.empleados).length : 0;
             const rrhhFormacion = isRrhh ? (f.datos?.formacion_obligatoria || "") : "";
+            const isVehiculo = cfg.special === "vehiculo-alerta";
+            const vehAlertas = isVehiculo ? vehiculoAlertas(f) : [];
             return (
             <div
-              className={isRrhh ? "hp-etb-row hp-etb-row-card hp-rrhh-card" : "hp-etb-row"}
+              className={isRrhh ? "hp-etb-row hp-etb-row-card hp-rrhh-card" : isVehiculo ? "hp-etb-row hp-etb-row-card hp-veh-card" : "hp-etb-row"}
               style={isRrhh ? { "--rrhh-accent": `var(--${rrhhAccentColor})` } as React.CSSProperties : undefined}
               key={f.id}
               onClick={() => { setAbiertoId(f.id); setTab(0); }}
@@ -7404,6 +9155,16 @@ export function EntidadTabsBoard({
                   {rrhhOrigen && <span className="hp-rrhh-origen-badge">{rrhhOrigen}</span>}
                   {rrhhFormacion === "Sí — hipótesis, validar con PRL externo" && (
                     <Icon name="alert-triangle" className="hp-rrhh-warn-ico" />
+                  )}
+                </div>
+              )}
+              {isVehiculo && (
+                <div className="hp-veh-card-top">
+                  <span className="hp-veh-ico"><Icon name="car" /></span>
+                  {vehAlertas.length > 0 && (
+                    <span className="hp-veh-alert-badge" title={vehAlertas.join(" · ")}>
+                      <Icon name="alert-triangle" /> {vehAlertas.length}
+                    </span>
                   )}
                 </div>
               )}
@@ -7428,7 +9189,33 @@ export function EntidadTabsBoard({
                   )}
                 </div>
               )}
-              {!isRrhh && cfg.listCols.map((k) => {
+              {isVehiculo && (
+                <div className="hp-veh-card-body">
+                  <div className="hp-veh-resp"><Icon name="id-card" /> {f.datos?.responsable_actual || "Sin responsable asignado"}</div>
+                  <div className="hp-veh-fechas">
+                    {(() => {
+                      const rev = f.datos?.revision_tecnica;
+                      const vencidaRev = rev && !isNaN(Date.parse(rev)) && new Date(rev).getTime() < Date.now();
+                      return (
+                        <span className={`hp-veh-fecha-chip ${vencidaRev ? "bad" : "ok"}`}>
+                          <Icon name="wrench" /> Revisión {rev ? new Date(rev).toLocaleDateString("es-ES") : "sin dato"}
+                        </span>
+                      );
+                    })()}
+                    {(() => {
+                      const carnet = f.datos?.carnet_vencimiento;
+                      const vencidoCarnet = carnet && !isNaN(Date.parse(carnet)) && new Date(carnet).getTime() < Date.now();
+                      return (
+                        <span className={`hp-veh-fecha-chip ${vencidoCarnet ? "bad" : "ok"}`}>
+                          <Icon name="id-card" /> Carnet {carnet ? new Date(carnet).toLocaleDateString("es-ES") : "sin dato"}
+                        </span>
+                      );
+                    })()}
+                  </div>
+                  <div className="hp-veh-km"><Icon name="gauge" /> {f.datos?.km_actual ? `${Number(f.datos.km_actual).toLocaleString("es-ES")} km` : "Km sin registrar"}</div>
+                </div>
+              )}
+              {!isRrhh && !isVehiculo && cfg.listCols.map((k) => {
                 const c = colByKey.get(k);
                 if (!c) return null;
                 const v = f.datos?.[k] ?? "";
@@ -8100,6 +9887,8 @@ function TransporteBoard({
   columnas,
   filas,
   editable,
+  departamento,
+  herramientaId,
   onCrear,
   onGuardar,
   onBorrar,
@@ -8107,6 +9896,8 @@ function TransporteBoard({
   columnas: Columna[];
   filas: Fila[];
   editable: boolean;
+  departamento: string;
+  herramientaId: string;
   onCrear: () => void;
   onGuardar: (id: string, datos: Record<string, string>, filaActual?: Fila) => void;
   onBorrar: (id: string) => void;
@@ -8114,6 +9905,7 @@ function TransporteBoard({
   const t = useTranslations("hp");
   const label = (k: string) => columnas.find((c) => c.key === k)?.label ?? k;
   const colEstado = columnas.find((c) => c.tipo === "estado");
+  const colParadas = columnas.find((c) => c.tipo === "repetible" && c.key === "paradas");
   const colNotas = columnas.find((c) => c.tipo === "largo" && c.key !== "pasajeros");
   const kSalida = columnas.find((c) => c.key === "hora_salida" || c.key === "salida")?.key ?? "hora_salida";
   const kLlegada = columnas.find((c) => c.key === "hora_llegada" || c.key === "llegada")?.key ?? "hora_llegada";
@@ -8140,6 +9932,20 @@ function TransporteBoard({
         <div className="tr-meta">
           <span className="tr-time"><Icon name="clock" size={13} /><input defaultValue={f.datos?.[kSalida] ?? ""} placeholder={label(kSalida)} readOnly={!editable} onBlur={(e) => set(f, kSalida, e.target.value)} /><span className="tr-time-arrow">→</span><input defaultValue={f.datos?.[kLlegada] ?? ""} placeholder={label(kLlegada)} readOnly={!editable} onBlur={(e) => set(f, kLlegada, e.target.value)} /></span>
         </div>
+        {colParadas && (
+          <div className="tr-paradas">
+            <span className="hp-etb-rep-label">{colParadas.label}</span>
+            <EntidadRepetible
+              col={colParadas}
+              valor={f.datos?.[colParadas.key] ?? ""}
+              editable={editable}
+              departamento={departamento}
+              herramientaId={herramientaId}
+              filaId={f.id}
+              onChange={(v) => set(f, colParadas.key, v)}
+            />
+          </div>
+        )}
         <div className="tr-people">
           {hasConductor && <label className="tr-field"><span>{label("conductor")}</span><input defaultValue={f.datos?.conductor ?? ""} readOnly={!editable} onBlur={(e) => set(f, "conductor", e.target.value)} /></label>}
           <label className="tr-field"><span>{label("pasajeros")}</span><input defaultValue={f.datos?.pasajeros ?? ""} readOnly={!editable} onBlur={(e) => set(f, "pasajeros", e.target.value)} /></label>
@@ -10281,6 +12087,68 @@ const EJ_PENDIENTES: Ejemplo[] = [
   { objeto: "Farol de aceite (atrezzo)", descripcion: "Se necesita para la escena 1 del faro.", estado: "Pendiente", prioridad: "Alta" },
   { objeto: "Cuaderno de bitácora", descripcion: "Con nombres tachados, encargado a utilería.", estado: "En proceso", prioridad: "Media" },
 ];
+// Avisos y confirmaciones de citación — contenido rico y variado: varios
+// destinatarios/departamentos reales de un rodaje, mezcla de canales y de
+// estados (confirmado/no leído/pendiente), no un caso pelado de 2-3 filas.
+const EJ_AVISOS_CITACION: Ejemplo[] = [
+  {
+    mensaje: "Cambio de citación: mañana 15/7 el equipo técnico entra 06:00 en vez de 07:00 por el traslado al Faro de Punta Alta (30 min más de viaje). Cámara y eléctricos, por favor confirmar.",
+    destinatario: "Cámara y Eléctricos",
+    fecha_envio: "2026-07-14T19:05",
+    canal: "WhatsApp",
+    estado_confirmacion: "Confirmado",
+    confirmado_por: "Kepa Aguirre (Jefe de cámara)",
+  },
+  {
+    mensaje: "Recordatorio: mañana rodamos en el muelle, exterior. Traer ropa de abrigo, el parte meteorológico anuncia viento fuerte desde las 09:00.",
+    destinatario: "Reparto principal",
+    fecha_envio: "2026-07-14T19:10",
+    canal: "Callsheet",
+    estado_confirmacion: "Confirmado",
+    confirmado_por: "Irene Calvo",
+  },
+  {
+    mensaje: "Se adelanta la hora de maquillaje de Pablo Yagüe a las 05:15 (antes 05:45) por la escena 14 de efectos (herida en la ceja).",
+    destinatario: "Maquillaje/FX",
+    fecha_envio: "2026-07-14T20:02",
+    canal: "Llamada",
+    estado_confirmacion: "Confirmado",
+    confirmado_por: "Marina Sotelo",
+  },
+  {
+    mensaje: "Convocatoria de figuración (8 extras) confirmada para el jueves en la plaza del ayuntamiento, 08:00. Traer vestuario de época según indicación de Arte.",
+    destinatario: "Figuración",
+    fecha_envio: "2026-07-14T20:30",
+    canal: "WhatsApp",
+    estado_confirmacion: "No leído",
+    confirmado_por: "",
+  },
+  {
+    mensaje: "Aviso a Transporte: la furgoneta de 9 plazas sale 20 min antes (05:30) por el cambio de citación de Cámara. Avisar al conductor Sergi Roma.",
+    destinatario: "Transporte",
+    fecha_envio: "2026-07-14T20:45",
+    canal: "Llamada",
+    estado_confirmacion: "No leído",
+    confirmado_por: "",
+  },
+  {
+    mensaje: "Se confirma catering para 32 personas en locación mañana, desayuno 06:30 y almuerzo 13:00. Hay 2 dietas sin gluten (ver lista de Producción).",
+    destinatario: "Catering",
+    fecha_envio: "2026-07-14T21:00",
+    canal: "Presencial",
+    estado_confirmacion: "Pendiente",
+    confirmado_por: "",
+  },
+  {
+    mensaje: "Aviso urgente: la escena 21 (Marta decide quedarse) se mueve del jueves al viernes por disponibilidad de grúa. Dirección de actores, reorganizar el ensayo previsto para el jueves.",
+    destinatario: "Dirección de actores",
+    fecha_envio: "2026-07-14T21:20",
+    canal: "WhatsApp",
+    estado_confirmacion: "Pendiente",
+    confirmado_por: "",
+  },
+];
+
 const EJ_TIMELINE_DEC: Ejemplo[] = [
   { decorado: "Interior del faro", inicio_construccion: "2026-06-20", fin_construccion: "2026-07-01", montaje: "2026-07-10", rodaje: "2026-07-14", desmontaje: "2026-07-16", responsable: "Dir. de arte", estado: "En construcción" },
   { decorado: "Casa de Elsa", inicio_construccion: "2026-07-02", fin_construccion: "2026-07-12", montaje: "2026-07-15", rodaje: "2026-07-16", desmontaje: "2026-07-18", responsable: "Ayudantía de arte", estado: "Pendiente" },
@@ -10358,6 +12226,84 @@ const EJ_INFORMES: Ejemplo[] = [
       { categoria: "Personajes", nivel: "Bueno" }, { categoria: "Diálogo", nivel: "Bueno" },
       { categoria: "Ritmo", nivel: "Flojo" },
     ]),
+  },
+];
+const EJ_TAREAS_ADMIN: Ejemplo[] = [
+  {
+    tarea: "Renovar seguro de responsabilidad civil de rodaje", categoria: "Seguros", prioridad: "Alta",
+    vencimiento: "2026-11-24", responsable: "Marta Oyarzun", estado: "En curso",
+    subtareas: JSON.stringify([
+      { item: "Pedir cotización renovación a Mapfre Producciones", hecha: "Sí" },
+      { item: "Confirmar cobertura de drones para escena 22", hecha: "No" },
+      { item: "Enviar póliza firmada a locación del faro", hecha: "No" },
+    ]),
+    notas: "La póliza actual vence antes de la jornada del faro — no se puede rodar ahí sin la renovación firmada.",
+  },
+  {
+    tarea: "Pago de nóminas de la semana 3 al equipo técnico", categoria: "Pagos", prioridad: "Alta",
+    vencimiento: "2026-11-25", responsable: "Asistencia de producción", estado: "Pendiente",
+    subtareas: JSON.stringify([
+      { item: "Verificar horas extra reportadas en partes diarios", hecha: "Sí" },
+      { item: "Enviar planilla a gestoría", hecha: "Sí" },
+      { item: "Confirmar transferencia con el banco", hecha: "No" },
+    ]),
+    notas: "Gestoría pide la planilla cerrada antes de las 10:00 para procesar el pago el mismo día.",
+  },
+  {
+    tarea: "Permiso de rodaje en vía pública — escena del puerto", categoria: "Permisos", prioridad: "Alta",
+    vencimiento: "2026-11-20", responsable: "Ana Puig", estado: "Bloqueada",
+    subtareas: JSON.stringify([
+      { item: "Presentar plano de ocupación de calle al ayuntamiento", hecha: "Sí" },
+      { item: "Pagar tasa municipal de ocupación", hecha: "No" },
+      { item: "Coordinar corte de tráfico con policía local", hecha: "No" },
+    ]),
+    notas: "El ayuntamiento no agenda la reunión de corte de tráfico hasta que la tasa esté pagada. Escalar a producción ejecutiva si no se resuelve hoy.",
+  },
+  {
+    tarea: "Alta en Seguridad Social del nuevo auxiliar de cámara", categoria: "Trámites", prioridad: "Media",
+    vencimiento: "2026-11-26", responsable: "Asistencia de producción", estado: "En curso",
+    subtareas: JSON.stringify([
+      { item: "Recoger DNI y datos bancarios", hecha: "Sí" },
+      { item: "Dar de alta en TGSS antes del primer día de trabajo", hecha: "No" },
+    ]),
+    notas: "Empieza el lunes — el alta tiene que estar hecha antes de esa fecha, no el mismo día.",
+  },
+  {
+    tarea: "Tramitar devolución de IVA de alquiler de equipo de cámara", categoria: "Trámites", prioridad: "Baja",
+    vencimiento: "2026-12-10", responsable: "Gestoría externa", estado: "Pendiente",
+    subtareas: JSON.stringify([
+      { item: "Recopilar facturas de alquiler del mes", hecha: "No" },
+      { item: "Enviar a gestoría con el modelo correspondiente", hecha: "No" },
+    ]),
+    notas: "",
+  },
+  {
+    tarea: "Contrato de cesión de derechos de imagen — figuración del puerto", categoria: "Documentación legal", prioridad: "Media",
+    vencimiento: "2026-11-19", responsable: "Marta Oyarzun", estado: "Hecha",
+    subtareas: JSON.stringify([
+      { item: "Imprimir formularios de cesión en castellano y euskera", hecha: "Sí" },
+      { item: "Recoger firmas de los 8 figurantes", hecha: "Sí" },
+      { item: "Escanear y archivar en carpeta del proyecto", hecha: "Sí" },
+    ]),
+    notas: "Archivado. Copia enviada a producción ejecutiva el 19/11.",
+  },
+  {
+    tarea: "Renovar alquiler de furgón de producción", categoria: "Logística administrativa", prioridad: "Media",
+    vencimiento: "2026-11-30", responsable: "Sergi Roma", estado: "Pendiente",
+    subtareas: JSON.stringify([
+      { item: "Confirmar kilometraje y estado con la empresa de alquiler", hecha: "No" },
+      { item: "Negociar extensión por 2 semanas más de rodaje", hecha: "No" },
+    ]),
+    notas: "",
+  },
+  {
+    tarea: "Pago de tasa de permiso de dron (AESA)", categoria: "Pagos", prioridad: "Alta",
+    vencimiento: "2026-11-18", responsable: "Asistencia de producción", estado: "Hecha",
+    subtareas: JSON.stringify([
+      { item: "Confirmar NOTAM de la zona del faro", hecha: "Sí" },
+      { item: "Pagar tasa y descargar justificante", hecha: "Sí" },
+    ]),
+    notas: "Justificante archivado junto al seguro de responsabilidad civil de drones.",
   },
 ];
 const EJ_BANCO_INV: Ejemplo[] = [
@@ -10727,6 +12673,11 @@ export const EJEMPLOS_POR_ID: Record<string, Ejemplo[]> = {
       contexto: "Posible conflicto con la ventana de festivales de otoño.",
     },
   ],
+  "rep-instrucciones-figuracion": [
+    { jornada: "2026-07-18", escena: "Esc. 60 — Asamblea del pueblo (exterior, plaza)", grupo: "Vecinos de la asamblea", cantidad: "25", punto_encuentro: "Furgoneta de producción, entrada norte de la plaza", hora_citacion: "06:30", vestuario_requerido: "Ropa de campo de época, tonos tierra/ocre — vestuario provee 3 opciones por figurante, probarse antes de 06:50", instrucciones_escena: "Entran en grupo cuando el 1AD da la señal, se distribuyen en semicírculo alrededor del orador, reaccionan con murmullo creciente en la línea 'no vamos a ceder el almendral' — nunca mirar a cámara.", contacto_responsable: "Sofía Lema (Coordinación de figuración) — +34 622 000 111", estado: "Confirmado" },
+    { jornada: "2026-07-19", escena: "Esc. 61-62 — Mercado del pueblo (exterior)", grupo: "Puesteros y compradores de mercado", cantidad: "12", punto_encuentro: "Calle Mayor esquina con la iglesia", hora_citacion: "07:00", vestuario_requerido: "Delantales y ropa de trabajo de mercado — atrezzo entrega cestas y productos a cada puesto", instrucciones_escena: "Movimiento de fondo constante y natural entre los puestos durante todas las tomas, sin detenerse ni mirar a los protagonistas que cruzan el encuadre.", contacto_responsable: "Sofía Lema (Coordinación de figuración) — +34 622 000 111", estado: "Pendiente" },
+    { jornada: "2026-07-22", escena: "Esc. 70 — Velatorio (interior, casa)", grupo: "Dolientes", cantidad: "8", punto_encuentro: "Puerta trasera de la casa de rodaje", hora_citacion: "05:45", vestuario_requerido: "Ropa de luto oscura — confirmar con vestuario si traen prenda propia o se les asigna", instrucciones_escena: "Permanecen sentados en silencio durante toda la escena, reacción contenida — sin diálogo audible, solo gestos.", contacto_responsable: "Sofía Lema (Coordinación de figuración) — +34 622 000 111", estado: "Completado" },
+  ],
   "cast-cal-audiciones": [
     { fecha: "2026-07-10", hora: "10:00", candidato: "Lucía Fernández", personaje: "Marea", sala: "Sala A", tipo: "Callback", resultado: "En lista corta", notas: "Gran química en la escena del faro. Repetir con el otro Elsa." },
     { fecha: "2026-07-10", hora: "11:30", candidato: "Diego Molina", personaje: "Farero", sala: "Sala A", tipo: "Prueba cámara", resultado: "Seleccionado", notas: "Presencia física ideal. Confirmar disponibilidad de fechas." },
@@ -10990,6 +12941,95 @@ export const EJEMPLOS_POR_ID: Record<string, Ejemplo[]> = {
   "prod-reporte-incidencias-loc": [
     { locacion: "Faro de Punta Alta", dia: "3", descripcion: "Viento levantó un panel de luz, sin daños en la estructura del faro.", responsable: "Grip jefe", estado: "Gestionada", foto: "" },
     { locacion: "Casa de Elsa", dia: "5", descripcion: "Vecino reclamó por ruido del generador después de las 20:00.", responsable: "Jefe de producción", estado: "Abierta", foto: "" },
+  ],
+  "prod-checklist-vehiculos": [
+    {
+      matricula: "4521-KBP", modelo: "Mercedes Sprinter (furgón de producción)", anio: "2022",
+      responsable_actual: "Joan Ferrer", km_actual: "58420",
+      revision_tecnica: "2027-03-14", carnet_vencimiento: "2029-05-02",
+      historial_km: JSON.stringify([
+        { fecha: "2026-06-30", km: "52100", foto: "", nota: "Lectura antes de salir de base hacia Punta Alta." },
+        { fecha: "2026-07-10", km: "55680", foto: "", nota: "Mitad de rodaje, traslados diarios equipo/material." },
+        { fecha: "2026-07-20", km: "58420", foto: "", nota: "Cierre de rodaje, devolución a base." },
+      ]),
+      historial_gastos: JSON.stringify([
+        { fecha: "2026-07-01", tipo_gasto: "Combustible", monto: "92.40", foto: "" },
+        { fecha: "2026-07-08", tipo_gasto: "Peaje", monto: "18.75", foto: "" },
+        { fecha: "2026-07-14", tipo_gasto: "Combustible", monto: "101.10", foto: "" },
+        { fecha: "2026-07-19", tipo_gasto: "Lavado", monto: "15.00", foto: "" },
+      ]),
+      historial_responsables: JSON.stringify([
+        { fecha_desde: "2026-01-10", nombre: "Marta Solís", carnet_foto: "", vencimiento_carnet: "2026-06-01" },
+        { fecha_desde: "2026-06-15", nombre: "Joan Ferrer", carnet_foto: "", vencimiento_carnet: "2029-05-02" },
+      ]),
+      mantenimiento: JSON.stringify([
+        { fecha: "2026-05-20", item: "Aceite y filtros", estado: "OK", nota: "Cambio en taller Rodimotor, 50.000 km." },
+        { fecha: "2026-06-25", item: "Neumáticos", estado: "OK", nota: "Rotación delante-atrás, desgaste parejo." },
+        { fecha: "2026-07-15", item: "Frenos", estado: "Revisar", nota: "Ruido leve en freno trasero derecho, agendar taller al volver." },
+      ]),
+    },
+    {
+      matricula: "7830-LMN", modelo: "Toyota Hilux (producción/locaciones)", anio: "2020",
+      responsable_actual: "Rubén Castaños", km_actual: "102340",
+      revision_tecnica: "2026-11-30", carnet_vencimiento: "2026-10-05",
+      historial_km: JSON.stringify([
+        { fecha: "2026-07-02", km: "98900", foto: "bbb3808a-c926-4d06-99ca-38075405e931/produccion/herramientas/prod-checklist-vehiculos/veh-7830lmn/historial_km/1795625333-odometro-98900km.jpg", nota: "Recorrido base–Faro de Punta Alta (camino de tierra)." },
+        { fecha: "2026-07-17", km: "102340", foto: "bbb3808a-c926-4d06-99ca-38075405e931/produccion/herramientas/prod-checklist-vehiculos/veh-7830lmn/historial_km/1795625333-odometro-102340km.jpg", nota: "Incluye traslados a localización del embalse." },
+      ]),
+      historial_gastos: JSON.stringify([
+        { fecha: "2026-07-03", tipo_gasto: "Combustible", monto: "88.00", foto: "bbb3808a-c926-4d06-99ca-38075405e931/produccion/herramientas/prod-checklist-vehiculos/veh-7830lmn/historial_gastos/1795625333-ticket-combustible.jpg" },
+        { fecha: "2026-07-09", tipo_gasto: "Taller", monto: "65.00", foto: "bbb3808a-c926-4d06-99ca-38075405e931/produccion/herramientas/prod-checklist-vehiculos/veh-7830lmn/historial_gastos/1795625333-ticket-taller.jpg" },
+        { fecha: "2026-07-16", tipo_gasto: "Parking", monto: "12.50", foto: "bbb3808a-c926-4d06-99ca-38075405e931/produccion/herramientas/prod-checklist-vehiculos/veh-7830lmn/historial_gastos/1795625333-ticket-parking.jpg" },
+      ]),
+      historial_responsables: JSON.stringify([
+        { fecha_desde: "2026-02-01", nombre: "Rubén Castaños", carnet_foto: "bbb3808a-c926-4d06-99ca-38075405e931/produccion/herramientas/prod-checklist-vehiculos/veh-7830lmn/historial_responsables/1795625333-carnet-ruben-castanos.jpg", vencimiento_carnet: "2026-10-05" },
+      ]),
+      mantenimiento: JSON.stringify([
+        { fecha: "2026-06-10", item: "Neumáticos", estado: "Urgente", nota: "Neumático trasero izquierdo con desgaste irregular por el camino de tierra del faro — cambiar antes de volver a ir." },
+        { fecha: "2026-06-10", item: "Luces", estado: "OK", nota: "" },
+        { fecha: "2026-04-02", item: "Correa de distribución", estado: "OK", nota: "Cambiada a los 95.000 km según manual." },
+      ]),
+    },
+    {
+      matricula: "2290-FRT", modelo: "Renault Master (transporte de equipo técnico)", anio: "2023",
+      responsable_actual: "Edurne Lantz", km_actual: "31050",
+      revision_tecnica: "2027-01-18", carnet_vencimiento: "2028-02-11",
+      historial_km: JSON.stringify([
+        { fecha: "2026-07-05", km: "28700", foto: "", nota: "Salida de almacén central con grúa y rigging." },
+        { fecha: "2026-07-18", km: "31050", foto: "", nota: "Vuelta a almacén tras el bloque de exteriores." },
+      ]),
+      historial_gastos: JSON.stringify([
+        { fecha: "2026-07-05", tipo_gasto: "Combustible", monto: "110.30", foto: "" },
+        { fecha: "2026-07-12", tipo_gasto: "Peaje", monto: "22.40", foto: "" },
+      ]),
+      historial_responsables: JSON.stringify([
+        { fecha_desde: "2026-03-01", nombre: "Edurne Lantz", carnet_foto: "", vencimiento_carnet: "2028-02-11" },
+      ]),
+      mantenimiento: JSON.stringify([
+        { fecha: "2026-07-01", item: "Aceite y filtros", estado: "OK", nota: "" },
+        { fecha: "2026-07-01", item: "Batería", estado: "OK", nota: "" },
+      ]),
+    },
+    {
+      matricula: "9014-TZX", modelo: "Citroën Jumpy (van de maquillaje y peluquería)", anio: "2019",
+      responsable_actual: "— sin asignar —", km_actual: "145200",
+      revision_tecnica: "2026-08-02", carnet_vencimiento: "2026-01-20",
+      historial_km: JSON.stringify([
+        { fecha: "2026-06-20", km: "142800", foto: "", nota: "" },
+        { fecha: "2026-07-15", km: "145200", foto: "", nota: "Pendiente de confirmar nuevo responsable tras baja de Iker Mendoza." },
+      ]),
+      historial_gastos: JSON.stringify([
+        { fecha: "2026-06-22", tipo_gasto: "Combustible", monto: "79.90", foto: "" },
+        { fecha: "2026-07-10", tipo_gasto: "Taller", monto: "210.00", foto: "" },
+      ]),
+      historial_responsables: JSON.stringify([
+        { fecha_desde: "2025-09-01", nombre: "Iker Mendoza", carnet_foto: "", vencimiento_carnet: "2026-01-20" },
+      ]),
+      mantenimiento: JSON.stringify([
+        { fecha: "2026-07-10", item: "Líquido refrigerante", estado: "Urgente", nota: "Pérdida detectada en taller — fuga en manguito, requiere reparación antes de volver a circular." },
+        { fecha: "2026-05-01", item: "Frenos", estado: "OK", nota: "" },
+      ]),
+    },
   ],
 };
 

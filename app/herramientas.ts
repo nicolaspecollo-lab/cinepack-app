@@ -484,6 +484,13 @@ const transporteLogistica: Herramienta = {
     { key: "hora_salida", label: "Hora de salida" },
     { key: "hora_llegada", label: "Hora estimada llegada" },
     { key: "estado", label: "Estado", tipo: "estado", opciones: ["Programado", "En ruta", "Llegó", "Cancelado"] },
+    // Paradas intermedias del mismo recorrido (tramos con escalas) — bug QA
+    // 27-28/11: origen/destino solo modelaba un trayecto directo, sin forma
+    // de encadenar paradas del mismo viaje (ej. hotel → aeropuerto → set).
+    { key: "paradas", label: "Paradas intermedias", tipo: "repetible", sub: [
+      { key: "lugar", label: "Lugar" },
+      { key: "hora", label: "Hora" },
+    ]},
     { key: "notas", label: "Notas", tipo: "largo" },
   ],
 };
@@ -2631,7 +2638,7 @@ export const HERRAMIENTAS: Record<string, Record<string, CargoTools>> = {
           columnas: [
             { key: "doc", label: "Documento" },
             { key: "contraparte", label: "Contraparte" },
-            { key: "vigencia", label: "Vigencia" },
+            { key: "vigencia", label: "Vigencia", tipo: "fecha" },
             { key: "estado", label: "Firma", tipo: "estado", opciones: ["Pendiente", "Enviado", "Firmado"] },
           ],
         },
@@ -2703,15 +2710,22 @@ export const HERRAMIENTAS: Record<string, Record<string, CargoTools>> = {
         dirContinuidadDiaria,
         {
           id: "dir-control-horarios-1ad", nombre: "Control de horarios y avisos al equipo (1AD)", tipo: "tabla",
-          hint: "Bitácora de tiempos por setup/escena: wrap previsto vs. real, si cruza a overtime (indicador cualitativo, el convenio computa horas extra en cómputo mensual, no por evento) y si se avisó al equipo.",
+          // RONDA 2 (25/11/2026) — rebote de fondo de Nico: "esto no es una
+          // herramienta, es simplemente un cuadro". Pasa de tabla plana
+          // (1 fila = 1 setup) a panel a medida de 3 niveles — día de
+          // rodaje → Gantt de presencia por departamento (barras CSS,
+          // left/width %, sin librería) → detalle por setup, agrupado por
+          // cargo/citación (ajuste de Nico sobre la spec original, directo
+          // en el panel, aplicado al pinchar la barra de un departamento).
+          // Ver rediseno-panel-medida.md. Render 100% bespoke en
+          // ControlHorarios1ADPanel.tsx (HerramientasPanel nunca monta la
+          // grilla genérica para este id) — las columnas de acá quedan
+          // como contrato de datos para el desarrollador/backoffice, no
+          // como definición de render.
+          hint: "Una fila por día de rodaje: Gantt de presencia real por departamento (llegada→salida), con el detalle de wrap previsto/real por setup agrupado por cargo dentro de cada barra.",
           columnas: [
-            { key: "escena_setup", label: "Escena / Setup" },
-            { key: "hora_prevista_wrap", label: "Hora prevista de wrap", tipo: "fecha" as const },
-            { key: "hora_real_wrap", label: "Hora real de wrap", tipo: "fecha" as const },
-            { key: "delta_minutos", label: "Delta (minutos)", tipo: "num" as const },
-            { key: "overtime", label: "Overtime", tipo: "estado", opciones: ["No", "Alerta", "Confirmado"] },
-            { key: "aviso_enviado", label: "Aviso enviado al equipo", tipo: "estado", opciones: ["Pendiente", "Enviado", "No aplica"] },
-            { key: "observacion", label: "Observación", tipo: "largo" },
+            { key: "dia_fecha", label: "Fecha de la jornada", tipo: "fecha" as const },
+            { key: "departamentos", label: "Departamentos del día (JSON: llegada/salida real + setups agrupados por cargo)", tipo: "largo" as const },
           ],
         },
       ],
@@ -2719,7 +2733,30 @@ export const HERRAMIENTAS: Record<string, Record<string, CargoTools>> = {
     "Asistencia de dirección": {
       departamento: [calendarioEnsayos],
       cargo: [
-        { id: "dir-control-horarios", nombre: "Control de horarios y avisos al equipo", tipo: "checklist" },
+        {
+          id: "dir-control-horarios",
+          nombre: "Avisos y confirmaciones de citación al equipo",
+          tipo: "tabla",
+          // Dato: tabla (una fila = un aviso enviado a un destinatario/depto).
+          // Vista: panel a medida (AvisoCitacionBoard en HerramientaPanel.tsx),
+          // tablero kanban de 3 columnas por estado de confirmación
+          // (Pendiente/No leído/Confirmado) — rediseño 25/11 tras objeción del
+          // comité (ronda 1): esto es un log de notificaciones operativas, no
+          // una planilla de conceptos/montos, y la pregunta real de la 1AD es
+          // "¿a quién le mandé qué, y quién me confirmó?", que el kanban
+          // responde de un vistazo sin abrir cada fila. Las columnas de acá
+          // siguen existiendo para que el dato quede tipado/exportable, aunque
+          // el motor genérico nunca renderiza esto como tabla plana.
+          hint: "Centro de avisos operativos al equipo (citación, cambios de horario de último momento) con confirmación de recepción por destinatario. No es un registro de tiempos/overtime (ver Control de horarios y avisos al equipo (1AD)).",
+          columnas: [
+            { key: "mensaje", label: "Aviso / mensaje", tipo: "largo" },
+            { key: "destinatario", label: "Destinatario o departamento" },
+            { key: "fecha_envio", label: "Fecha y hora de envío", tipo: "fecha" },
+            { key: "canal", label: "Canal", tipo: "estado", opciones: ["WhatsApp", "Llamada", "Presencial", "Callsheet"] },
+            { key: "estado_confirmacion", label: "Estado de confirmación", tipo: "estado", opciones: ["Pendiente", "Confirmado", "No leído"] },
+            { key: "confirmado_por", label: "Quién confirmó" },
+          ],
+        },
       ],
     },
     "2ª Asistencia de dirección": {
@@ -2865,7 +2902,31 @@ export const HERRAMIENTAS: Record<string, Record<string, CargoTools>> = {
     "Asistencia de producción": {
       departamento: [parteDiario],
       cargo: [
-        { id: "prod-tareas-admin", nombre: "Tareas administrativas diarias", tipo: "checklist" },
+        {
+          // Era tipo "checklist" genérico (sin columnas propias). Nico lo
+          // rebotó dos veces como "Lejos de lo esperado" pidiendo un tablero
+          // a medida en vez de una tabla más (ver desarrollador.md, "Panel a
+          // medida por defecto"). Pasa a tabla con columnas reales de
+          // gestión administrativa (trámites/pagos/seguros/permisos), con
+          // vista a medida TareasAdminBoard (board agrupado por urgencia,
+          // tarjetas con subtareas, notas y adjunto) — ver HerramientaPanel.
+          id: "prod-tareas-admin", nombre: "Tareas administrativas diarias", tipo: "tabla",
+          hint: "Trámites, pagos, seguros y gestiones del día a día de producción, agrupados por urgencia real (vencida/hoy/semana/sin fecha), con subtareas y adjuntos por gestión.",
+          columnas: [
+            { key: "tarea", label: "Tarea / Gestión" },
+            {
+              key: "categoria", label: "Categoría", tipo: "estado",
+              opciones: ["Trámites", "Pagos", "Seguros", "Permisos", "Documentación legal", "Logística administrativa"],
+            },
+            { key: "prioridad", label: "Prioridad", tipo: "estado", opciones: ["Alta", "Media", "Baja"] },
+            { key: "vencimiento", label: "Vencimiento", tipo: "fecha" },
+            { key: "responsable", label: "Responsable" },
+            { key: "estado", label: "Estado", tipo: "estado", opciones: ["Pendiente", "En curso", "Bloqueada", "Hecha"] },
+            { key: "subtareas", label: "Subtareas", tipo: "largo" },
+            { key: "notas", label: "Notas", tipo: "largo" },
+            { key: "adjunto", label: "Adjunto", tipo: "archivo" as const },
+          ],
+        },
       ],
     },
     "Coordinación de producción": {
@@ -2898,6 +2959,7 @@ export const HERRAMIENTAS: Record<string, Record<string, CargoTools>> = {
             { key: "nombre", label: "Localización" },
             { key: "direccion", label: "Dirección", tipo: "largo" },
             { key: "contacto", label: "Contacto propietario" },
+            { key: "organismo", label: "Organismo que otorga el permiso", tipo: "estado", opciones: ["Ayuntamiento", "Confederación Hidrográfica / organismo de cuenca", "Propietario privado", "Otro"] },
             { key: "permiso", label: "Permiso", tipo: "estado", opciones: ["Pendiente", "Solicitado", "Concedido"] },
             { key: "coste", label: "Coste" },
             { key: "notas", label: "Notas (accesos, ruido, luz)", tipo: "largo" },
@@ -2962,7 +3024,55 @@ export const HERRAMIENTAS: Record<string, Record<string, CargoTools>> = {
     "Driver": {
       departamento: [],
       cargo: [
-        { id: "prod-checklist-vehiculos", nombre: "Checklist de vehículos, combustible y mantenimiento", tipo: "checklist" },
+        {
+          id: "prod-checklist-vehiculos", nombre: "Checklist de vehículos, combustible y mantenimiento", tipo: "tabla",
+          hint: "Rediseño 25/11/2026 (rebote de Nico sobre la versión en tabla de celdas): una tarjeta por matrícula con alerta de un vistazo (carnet vencido / revisión vencida / mantenimiento urgente); al abrir, historial cronológico por vehículo — kilometraje con foto de odómetro, tickets de combustible/gastos con monto + foto, carnet y responsable de conducción (con historial de responsables, no solo el actual), y el checklist técnico de mantenimiento. Usa el motor EntidadTabsBoard ya aprobado (tarjeta → modal con pestañas), no la tabla genérica — mismo patrón que rrhh-plan-bienestar, con rama propia de tarjeta/alerta para este cargo.",
+          columnas: [
+            { key: "matricula", label: "Matrícula", tipo: "texto" },
+            { key: "modelo", label: "Modelo", tipo: "texto" },
+            { key: "anio", label: "Año", tipo: "num" },
+            { key: "responsable_actual", label: "Responsable actual", tipo: "texto" },
+            { key: "km_actual", label: "Kilometraje actual", tipo: "num" },
+            { key: "revision_tecnica", label: "Próxima revisión técnica", tipo: "fecha" },
+            { key: "carnet_vencimiento", label: "Vencimiento carnet del responsable", tipo: "fecha" },
+            {
+              key: "historial_km", label: "Registros de kilometraje", tipo: "repetible",
+              sub: [
+                { key: "fecha", label: "Fecha", tipo: "fecha" },
+                { key: "km", label: "Kilometraje", tipo: "num" },
+                { key: "foto", label: "Foto del odómetro", tipo: "archivo" },
+                { key: "nota", label: "Nota", tipo: "texto" },
+              ],
+            },
+            {
+              key: "historial_gastos", label: "Combustible y otros gastos", tipo: "repetible",
+              sub: [
+                { key: "fecha", label: "Fecha", tipo: "fecha" },
+                { key: "tipo_gasto", label: "Tipo", tipo: "estado", opciones: ["Combustible", "Peaje", "Parking", "Lavado", "Taller", "Otro"], libre: true },
+                { key: "monto", label: "Monto", tipo: "money" },
+                { key: "foto", label: "Foto del ticket", tipo: "archivo" },
+              ],
+            },
+            {
+              key: "historial_responsables", label: "Responsables de conducción", tipo: "repetible",
+              sub: [
+                { key: "fecha_desde", label: "Responsable desde", tipo: "fecha" },
+                { key: "nombre", label: "Nombre", tipo: "texto" },
+                { key: "carnet_foto", label: "Foto del carnet de conducir", tipo: "archivo" },
+                { key: "vencimiento_carnet", label: "Vencimiento del carnet", tipo: "fecha" },
+              ],
+            },
+            {
+              key: "mantenimiento", label: "Mantenimiento / checklist técnico", tipo: "repetible",
+              sub: [
+                { key: "fecha", label: "Fecha", tipo: "fecha" },
+                { key: "item", label: "Punto revisado", tipo: "estado", opciones: ["Aceite y filtros", "Frenos", "Neumáticos", "Luces", "Batería", "Líquido refrigerante", "Correa de distribución", "Aire acondicionado", "Otro"], libre: true },
+                { key: "estado", label: "Estado", tipo: "estado", opciones: ["OK", "Revisar", "Urgente"] },
+                { key: "nota", label: "Nota / taller", tipo: "largo" },
+              ],
+            },
+          ],
+        },
       ],
     },
   },
@@ -3100,7 +3210,26 @@ export const HERRAMIENTAS: Record<string, Record<string, CargoTools>> = {
     "DIT (Imagen Digital)": {
       departamento: [paletaColor],
       cargo: [
-        { id: "foto-dit-backup", nombre: "Backup y verificación de material (checksum)", tipo: "checklist" },
+        {
+          id: "foto-dit-backup", nombre: "Backup y verificación de material (checksum)", tipo: "tabla",
+          hint: "Cada soporte de cámara descargado, con checksum de origen y al menos 2 copias verificadas antes de formatear la tarjeta.",
+          columnas: [
+            { key: "soporte", label: "Soporte / Tarjeta" },
+            { key: "fecha_descarga", label: "Fecha de descarga", tipo: "fecha" },
+            { key: "escenas", label: "Escenas / Tomas", tipo: "largo" },
+            { key: "tamano_gb", label: "Tamaño (GB)", tipo: "num" },
+            { key: "checksum_origen", label: "Checksum de origen" },
+            {
+              key: "copias", label: "Copias verificadas", tipo: "repetible", sub: [
+                { key: "destino", label: "Destino (disco/LTO/nube)" },
+                { key: "checksum_copia", label: "Checksum de la copia" },
+                { key: "coincide", label: "Coincide con origen", tipo: "estado", opciones: ["Sí", "No", "Pendiente"] },
+              ],
+            },
+            { key: "tarjeta_formateada", label: "Tarjeta formateada", tipo: "estado", opciones: ["No", "Sí — tras 2+ copias OK"] },
+            { key: "mhl", label: "Reporte MHL / log de verificación", tipo: "archivo" as const },
+          ],
+        },
         {
           id: "foto-dit-color", nombre: "Reporte de color y LUTs aplicados por escena", tipo: "tabla",
           columnas: [
@@ -3525,7 +3654,27 @@ export const HERRAMIENTAS: Record<string, Record<string, CargoTools>> = {
     },
     "Figuración": {
       departamento: [calendarioCitaciones, vestMaqAsignado],
-      cargo: [{ id: "rep-instrucciones-figuracion", nombre: "Instrucciones de figuración por jornada", tipo: "checklist" }],
+      cargo: [
+        {
+          id: "rep-instrucciones-figuracion", nombre: "Instrucciones de figuración por jornada", tipo: "tabla",
+          hint: "Qué necesita saber cada grupo de figurantes antes de entrar a rodar: punto de encuentro, vestuario, dónde se colocan, qué hacen en la escena y a quién llamar si algo falla.",
+          columnas: [
+            { key: "jornada", label: "Jornada", tipo: "fecha" },
+            { key: "grupo", label: "Grupo de figuración" },
+            { key: "escena", label: "Escena(s)" },
+            { key: "hora_citacion", label: "Hora de citación" },
+            { key: "punto_reunion", label: "Punto de reunión" },
+            { key: "num_figurantes", label: "Nº de figurantes", tipo: "num" },
+            { key: "confirmados", label: "Confirmados", tipo: "num" },
+            { key: "estado", label: "Estado", tipo: "estado", opciones: ["Por preparar", "Enviadas", "Confirmado", "Listo"] },
+            { key: "vestuario", label: "Vestuario/atrezzo requerido", tipo: "largo" },
+            { key: "posicion", label: "Dónde se colocan (marcas de plató)", tipo: "largo" },
+            { key: "movimiento", label: "Qué hacen en la escena", tipo: "largo" },
+            { key: "foto_referencia", label: "Foto de referencia de posición", tipo: "archivo" as const },
+            { key: "notas", label: "Notas", tipo: "largo" },
+          ],
+        },
+      ],
     },
   },
 
@@ -4024,11 +4173,49 @@ export const GENERAL_CONTACTOS_EMERGENCIA: Herramienta = {
   ],
 };
 
+// Checklist de wrap: una fila por departamento+jornada. Los ítems reales
+// (categorizados Equipo/Espacio/Documentación) viven en la columna "items"
+// como JSON — igual mecanismo que QC_SUGERIDOS de post-checklist-mezcla,
+// pero precargado por DEPARTAMENTO en vez de por formato (WRAP_SUGERIDOS en
+// HerramientaPanel.tsx). El motor genérico de tabla nunca renderiza esto:
+// WrapBoard (panel a medida) es quien lee estas columnas.
 export const GENERAL_CHECKLIST_WRAP: Herramienta = {
   id: "gen-checklist-wrap",
-  nombre: "Checklist de cierre de rodaje (wrap)",
-  tipo: "checklist",
-  hint: "Puntos que todo el equipo debe confirmar antes de dar por finalizado el rodaje.",
+  nombre: "Checklist de wrap",
+  tipo: "tabla",
+  hint: "Cierre de jornada/rodaje por departamento: equipo devuelto, set en condiciones, incidencias, material entregado a Producción y responsable que firma.",
+  columnas: [
+    { key: "departamento", label: "Departamento", tipo: "estado", opciones: ["Dirección", "Producción", "Fotografía", "Arte", "Sonido", "Vestuario/Maquillaje", "Reparto", "Making of"], libre: true },
+    { key: "fecha", label: "Fecha de jornada", tipo: "fecha" },
+    { key: "items", label: "Ítems de wrap", tipo: "largo", sinAcento: true },
+    { key: "incidencias", label: "Incidencias del día", tipo: "largo" },
+    { key: "material_entregado", label: "Material entregado a Producción", tipo: "largo" },
+    { key: "responsable", label: "Responsable que confirma", tipo: "texto" },
+    { key: "estado", label: "Estado", tipo: "estado", opciones: ["Pendiente", "En curso", "Set liberado"] },
+  ],
+};
+
+// Registro automático de eventos confirmados desde otras herramientas
+// (hoy: avisos de citación de Asistencia de dirección). Nunca se edita a
+// mano desde acá — cada fila la crea la herramienta de origen cuando el
+// destinatario confirma, con fecha/hora y la explicación del evento.
+// Rebote de Nico (26/11, ronda 2): nada de tabla genérica — reusa el
+// patrón de agenda agrupada por día (AgendaDia, mismo componente que
+// dir-calendario-ensayos/rep-citaciones) en vez del TablaTool por defecto.
+// Orden de columnas pensado para esa vista: "destinatario" primero (así
+// queda como titular de la tarjeta, es el dato que más importa de un
+// vistazo), "origen_herramienta" como chip secundario.
+export const GENERAL_AGENDA_CONFIRMACIONES: Herramienta = {
+  id: "gen-agenda-confirmaciones",
+  nombre: "Agenda de confirmaciones",
+  tipo: "tabla",
+  columnas: [
+    { key: "fecha", label: "Fecha", tipo: "fecha" },
+    { key: "hora", label: "Hora" },
+    { key: "destinatario", label: "Para" },
+    { key: "origen_herramienta", label: "Origen" },
+    { key: "explicacion", label: "Explicación", tipo: "largo" },
+  ],
 };
 
 // Unión deduplicada de TODAS las herramientas de departamento del depto.
@@ -4077,7 +4264,7 @@ export const HERRAMIENTA_POR_ID: Record<string, Herramienta> = (() => {
       for (const h of [...ct.departamento, ...ct.cargo]) map[h.id] = h;
     }
   }
-  for (const h of [GENERAL_CALENDARIO, GENERAL_PLAN_RODAJE, GENERAL_ORDEN_RODAJE, GENERAL_CONTACTOS_EMERGENCIA, GENERAL_CHECKLIST_WRAP]) map[h.id] = h;
+  for (const h of [GENERAL_CALENDARIO, GENERAL_PLAN_RODAJE, GENERAL_ORDEN_RODAJE, GENERAL_CONTACTOS_EMERGENCIA, GENERAL_CHECKLIST_WRAP, GENERAL_AGENDA_CONFIRMACIONES]) map[h.id] = h;
   return map;
 })();
 
