@@ -2,6 +2,11 @@
 
 Orden de trabajo. Objetivo: 2 expedientes completos al día; si no alcanzan el nivel exigido, 1 o ninguno (sección 1.4 de las reglas).
 
+## Bug de robustez corregido (28/11/2026, hallazgo del piloto de QA)
+El cargo de QA "Tesorería", probando el esquema del servidor compartido, tumbó el servidor bajo carga concurrente con los 3 forks de fix de bugs corriendo en paralelo. Causa raíz confirmada: `lib/supabase/middleware.ts`, la llamada a `supabase.auth.getUser()` (y la consulta posterior a `profiles` para el gate de `/admin`) no estaban envueltas en try/catch. Un error de red transitorio (ej. `ENOTFOUND` por un hipo de DNS/proxy) lanzaba una excepción no controlada que tiraba abajo todo el proceso del servidor, no solo esa request.
+
+Fix: ambas llamadas ahora están en try/catch; ante un fallo de red se trata al usuario como no autenticado (fail-safe, redirige a `/login`) en vez de crashear. Verificado en vivo apuntando `NEXT_PUBLIC_SUPABASE_URL` a un host inexistente: el servidor respondió `307` a `/hoy` (en vez de caerse) y siguió sirviendo requests normalmente después. `tsc --noEmit` y `next build --webpack` limpios. PR contra `claude/oficina-agentes-cinepack-jv179i`, rama `oficina/2026-11-28-fix-robustez-auth`.
+
 ## Ciclo 26/11/2026 — entregado
 `gen-checklist-wrap` ("Checklist de wrap", scope General) entregada hoy — ver `oficina/expedientes/2026-11-25_general_checklist-wrap/` (necesidad ya existía del desarrollador del 25/11; se terminó de rebasar sobre jv179i actual, QA real en 390/820/1440px, dossier de 11 secciones + PDF, PR en borrador). Única herramienta General que faltaba del inventario. Pendiente de calificación de Nico. Por restricción de tiempo de esta corrida, no se completaron los otros 2 expedientes del cupo de 3/día de hoy — candidatos para mañana: `rep-notas-preparacion` (fue archivado antes por bloqueo de permisos de QA, revisar si ya se puede retomar) y `rep-instrucciones-figuracion`.
 

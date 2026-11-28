@@ -70,7 +70,19 @@ export async function updateSession(request: NextRequest) {
     }
   );
 
-  const { data: { user } } = await supabase.auth.getUser();
+  // auth.getUser() puede fallar por un error de red transitorio (DNS/proxy
+  // bajo carga, timeout) y no solo por "no autenticado". Sin este try/catch,
+  // esa excepción no controlada tira abajo todo el proceso del servidor en
+  // vez de responder algo manejado — confirmado en vivo el 28/11/2026 contra
+  // el servidor compartido de QA. Ante un fallo de red tratamos al usuario
+  // como no autenticado (fail-safe): nunca se cae el servidor por esto.
+  let user: { id: string } | null = null;
+  try {
+    const { data } = await supabase.auth.getUser();
+    user = data.user;
+  } catch {
+    user = null;
+  }
 
   if (!user && request.nextUrl.pathname.startsWith("/hoy")) {
     const url = request.nextUrl.clone();
@@ -84,11 +96,17 @@ export async function updateSession(request: NextRequest) {
       url.pathname = "/login";
       return NextResponse.redirect(url);
     }
-    const { data: profile } = await supabase
-      .from("profiles")
-      .select("app_role")
-      .eq("id", user.id)
-      .single();
+    let profile: { app_role?: string } | null = null;
+    try {
+      const { data } = await supabase
+        .from("profiles")
+        .select("app_role")
+        .eq("id", user.id)
+        .single();
+      profile = data;
+    } catch {
+      profile = null;
+    }
     if (profile?.app_role !== "super_admin") {
       const url = request.nextUrl.clone();
       url.pathname = "/proyectos";
