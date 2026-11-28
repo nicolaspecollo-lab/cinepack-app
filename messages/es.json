@@ -136,7 +136,11 @@
       "desc": "Hojas y documentos en blanco compartidos con todo el proyecto."
     },
     "all": "Todos",
-    "back": "Volver"
+    "back": "Volver",
+    "agenda": {
+      "label": "Agenda de confirmaciones",
+      "desc": "Registro automático de citaciones confirmadas, con fecha, hora y explicación."
+    }
   },
   "espacio": {
     "title": "Espacio de trabajo",
@@ -668,7 +672,7 @@
     "dir-notas-escena": "Notas de dirección por escena",
     "dir-decisiones-visionado": "Decisiones de visionado (dailies)",
     "dir-control-horarios-1ad": "Control de horarios y avisos al equipo (1AD)",
-    "dir-control-horarios": "Control de horarios y avisos al equipo",
+    "dir-control-horarios": "Avisos y confirmaciones de citación al equipo",
     "dir-figuracion-escena": "Listado de figuración/extras por escena",
     "dir-continuidad-foto": "Continuidad fotográfica",
     "dir-notas-ensayo": "Notas de ensayo por actor/personaje",
@@ -1121,7 +1125,8 @@
     "tipoPlaceholder": "Ej. Petaca, micro de mano, walkie",
     "asignadoPlaceholder": "Ej. Personaje o persona",
     "reservaPlaceholder": "Ej. 655.30",
-    "petacaPlaceholder": "Solo si es una petaca. Ej. Espalda, cintura",    "saveEquipment": "Guardar equipo",
+    "petacaPlaceholder": "Solo si es una petaca. Ej. Espalda, cintura",
+    "saveEquipment": "Guardar equipo",
     "saveAndAdd": "Guardar y añadir otro",
     "seeDetail": "Ver con qué choca",
     "reasonIntermod": "Intermodulación de 3er orden",
