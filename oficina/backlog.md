@@ -2,6 +2,9 @@
 
 Orden de trabajo. Objetivo: 2 expedientes completos al día; si no alcanzan el nivel exigido, 1 o ninguno (sección 1.4 de las reglas).
 
+## Candidata prioritaria para la próxima tanda de QA (regla de Nico, 28/11/2026)
+Al calificar "Memoria de RRHH" como Cumple (ronda 2, componente propio `MemoriaRrhhTimeline`), Nico pidió explícitamente "forzarla con los tester a ver cómo podemos mejorarla" — priorizar `rrhh-memoria` (cuenta `qa.rrhh-direccion4@mailinator.com`, recordar corregir temporalmente el cargo a "Dirección de RRHH" si quedó desviado de una prueba anterior) en la próxima tanda de QA, antes que otros cargos sin pedido explícito.
+
 ## Regresión de proceso encontrada en `rep-instrucciones-figuracion` (28/11/2026, durante ronda 3 del rebote de Nico)
 La rama `oficina/2026-11-26-rep-instrucciones-figuracion` tenía 2 rondas de trabajo real (fix de acceso MODULOS_BETA_ACTIVOS, fix de CSS faltante) pero **nunca se había mergeado a `jv179i`** (PR #23 seguía abierto en borrador desde el 26/11). El panel bespoke con detalle expandible (`InstruccionesFiguracionBoard`) ya existía completo en el código pero quedó invisible para cualquier revisión que no mirara esa rama específica — explica en parte por qué Nico nunca vio el detalle al "entrar a cada card". Además se encontró un bug real de wiring (columnas de `app/herramientas.ts` no coincidían con las claves que lee el componente) que hacía que "Nº de figurantes"/"Confirmados" quedaran siempre vacíos. Todo corregido y PR #23 actualizado, pendiente de pasar por comité antes de mergear a `jv179i`. **Recomendación de proceso**: antes de dar por "archivada" o "stale" cualquier rama de expediente con trabajo real documentado, confirmar si ya se mergeó a `jv179i` — no asumirlo por la fecha del último commit.
 
