@@ -3040,6 +3040,108 @@
   .cp-dash .hp-pend-col{ flex-basis:78vw; }
 }
 
+/* ---- Avisos y confirmaciones de citación (Asistencia de dirección) ---- */
+.cp-dash .avc-board{
+  display:flex; gap:var(--sp-3); overflow-x:auto; padding-bottom:var(--sp-2);
+}
+.cp-dash .avc-col{
+  flex:1 1 0; min-width:260px; background:var(--panel); border:1px solid var(--line);
+  border-top:3px solid var(--line); display:flex; flex-direction:column;
+}
+.cp-dash .avc-col.tono-warn{ border-top-color:var(--amber); }
+.cp-dash .avc-col.tono-bad{ border-top-color:var(--rose); }
+.cp-dash .avc-col.tono-ok{ border-top-color:var(--lime); }
+.cp-dash .avc-col-head{
+  display:flex; align-items:center; gap:var(--sp-2); padding:var(--sp-2) var(--sp-3);
+  font-family:'Poppins',sans-serif; font-weight:700; font-size:var(--fs-sm);
+  text-transform:uppercase; letter-spacing:0.05em; border-bottom:1px solid var(--line);
+}
+.cp-dash .avc-col-count{
+  margin-left:auto; background:var(--hl3); border-radius:6px; padding:1px 8px; font-size:11px;
+  font-weight:600; letter-spacing:normal; text-transform:none;
+}
+.cp-dash .avc-col-body{ display:flex; flex-direction:column; gap:var(--sp-2); padding:var(--sp-2); overflow-y:auto; }
+.cp-dash .avc-col-vacia{ font-size:var(--fs-sm); color:var(--muted); margin:var(--sp-2); text-align:center; }
+
+.cp-dash .avc-card{
+  background:linear-gradient(165deg, color-mix(in srgb, var(--line-tono,var(--line)) 7%, var(--bg)), var(--bg));
+  border:1px solid var(--line); border-left:3px solid var(--line);
+  padding:var(--sp-2) var(--sp-3); display:flex; flex-direction:column; gap:6px;
+  transition:border-color var(--dur) ease, transform var(--dur) ease, box-shadow var(--dur) ease;
+}
+.cp-dash .avc-card:hover{ border-left-color:var(--acc); transform:translateY(-2px); box-shadow:0 6px 16px rgba(0,0,0,.28); }
+.cp-dash .avc-card.tono-warn{ border-left-color:var(--amber); --line-tono:var(--amber); }
+.cp-dash .avc-card.tono-bad{ border-left-color:var(--rose); --line-tono:var(--rose); }
+.cp-dash .avc-card.tono-ok{ border-left-color:var(--lime); --line-tono:var(--lime); }
+
+.cp-dash .avc-card-head{
+  display:flex; align-items:center; gap:8px; background:none; border:none; padding:0;
+  cursor:pointer; width:100%; text-align:left; color:var(--text);
+}
+.cp-dash .avc-avatar-ring{
+  flex-shrink:0; width:36px; height:36px; border-radius:50%; display:flex; align-items:center;
+  justify-content:center; background:color-mix(in srgb, var(--line-tono,var(--line)) 45%, transparent);
+  padding:2px;
+}
+.cp-dash .avc-avatar{
+  width:100%; height:100%; border-radius:50%; display:flex; align-items:center;
+  justify-content:center; font-family:'Poppins',sans-serif; font-weight:700; font-size:12px;
+}
+.cp-dash .avc-card-id{ display:flex; flex-direction:column; gap:1px; flex:1; min-width:0; }
+.cp-dash .avc-card-dest{
+  font-family:'Poppins',sans-serif; font-weight:600; font-size:var(--fs-sm); overflow:hidden;
+  text-overflow:ellipsis; white-space:nowrap;
+}
+.cp-dash .avc-card-fecha{ display:flex; align-items:center; gap:3px; font-size:10.5px; color:var(--muted); }
+.cp-dash .avc-canal-badge{
+  flex-shrink:0; display:flex; align-items:center; gap:4px; font-size:10.5px; border:1px solid;
+  border-radius:20px; padding:2px 8px;
+}
+.cp-dash .avc-chev{ flex-shrink:0; color:var(--muted); }
+
+.cp-dash .avc-mensaje{
+  font-size:var(--fs-sm); color:var(--muted); margin:0; display:-webkit-box;
+  -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden;
+}
+
+.cp-dash .avc-confirmado-pill{
+  align-self:flex-start; display:flex; align-items:center; gap:4px; font-size:10.5px;
+  font-weight:600; color:#0D0D12; background:var(--lime); border-radius:20px; padding:2px 8px;
+}
+.cp-dash .avc-pop{ animation:avc-check-pop var(--dur) ease-out; }
+@keyframes avc-check-pop{ 0%{ transform:scale(0.6); opacity:0.4; } 60%{ transform:scale(1.12); } 100%{ transform:scale(1); opacity:1; } }
+
+.cp-dash .avc-urgencia-pill{
+  align-self:flex-start; display:flex; align-items:center; gap:4px; font-size:10.5px;
+  font-weight:600; color:var(--amber); background:color-mix(in srgb, var(--amber) 16%, transparent);
+  border:1px solid color-mix(in srgb, var(--amber) 40%, transparent); border-radius:20px; padding:2px 8px;
+}
+.cp-dash .avc-urgencia-pill.avc-urgencia-alta{
+  color:var(--rose); background:color-mix(in srgb, var(--rose) 18%, transparent);
+  border-color:color-mix(in srgb, var(--rose) 45%, transparent);
+  animation:avc-urgencia-pulso 2.4s ease-in-out infinite;
+}
+@keyframes avc-urgencia-pulso{ 0%,100%{ opacity:1; } 50%{ opacity:.6; } }
+
+.cp-dash .avc-body{ display:flex; flex-direction:column; gap:8px; padding-top:4px; border-top:1px dashed var(--line); }
+.cp-dash .avc-field{ display:flex; flex-direction:column; gap:3px; font-size:11px; color:var(--muted); }
+.cp-dash .avc-field input, .cp-dash .avc-field textarea{
+  font-family:'Courier New',monospace; font-size:var(--fs-sm); color:var(--text); background:var(--hl1);
+  border:1px solid var(--line); padding:6px; resize:vertical;
+}
+.cp-dash .avc-field input:focus, .cp-dash .avc-field textarea:focus{ outline:none; border-color:var(--acc); }
+.cp-dash .avc-field-seg{ gap:6px; }
+.cp-dash .avc-ro{ font-size:var(--fs-sm); margin:0; }
+.cp-dash .avc-btn-del{ align-self:flex-start; }
+
+.cp-dash .avc-mover-wrap{ display:flex; flex-direction:column; gap:3px; margin-top:2px; }
+.cp-dash .avc-mover-label{ font-size:9.5px; color:var(--muted); text-transform:uppercase; letter-spacing:0.04em; }
+
+@media (max-width:640px){
+  .cp-dash .avc-board{ flex-direction:column; overflow-x:visible; }
+  .cp-dash .avc-col{ min-width:0; }
+}
+
 /* Línea de tiempo de decorados (Gantt simplificado): construcción,
    montaje y desmontaje de cada set, visibles en paralelo en el tiempo. */
 .cp-dash .hp-gantt{ padding:var(--sp-3) var(--gutter) var(--sp-4); overflow-x:auto; }
@@ -6584,6 +6686,88 @@
 }
 .cp-dash .hp-tad-grid{ display:grid; grid-template-columns:repeat(auto-fill, minmax(280px, 1fr)); gap:var(--sp-3); }
 
+/* FIGURACIÓN — Instrucciones de figuración por jornada (rep-instrucciones-figuracion) */
+.cp-dash .hp-figu-wrap{ display:flex; flex-direction:column; gap:var(--sp-4); padding:0 var(--gutter) var(--sp-4); }
+.cp-dash .hp-figu-jornada{ display:flex; flex-direction:column; gap:var(--sp-2); }
+.cp-dash .hp-figu-jhdr{
+  display:flex; align-items:center; gap:8px; font-family:'Poppins',sans-serif; font-weight:700;
+  font-size:var(--fs-sm); color:var(--text); padding-bottom:4px; border-bottom:1px solid var(--line);
+}
+.cp-dash .hp-figu-jhdr svg{ width:14px; height:14px; flex-shrink:0; color:var(--muted); }
+.cp-dash .hp-figu-jfecha{ white-space:nowrap; }
+.cp-dash .hp-figu-jgrupos{ color:var(--muted); font-weight:500; font-size:var(--fs-xs); }
+.cp-dash .hp-figu-jfigurantes{
+  margin-left:auto; display:inline-flex; align-items:center; gap:4px; color:var(--muted); font-weight:600;
+  font-size:var(--fs-xs); white-space:nowrap;
+}
+.cp-dash .hp-figu-jfigurantes svg{ width:12px; height:12px; }
+
+.cp-dash .hp-figu-lista{ display:flex; flex-direction:column; gap:var(--sp-2); }
+.cp-dash .hp-figu-card{
+  background:var(--bg-2); border:1px solid var(--line);
+  transition:border-color 0.15s ease, transform 0.15s ease, box-shadow 0.15s ease;
+  --figu-accent: var(--muted);
+}
+.cp-dash .hp-figu-card:hover{ transform:translateY(-2px); box-shadow:0 6px 16px rgba(0,0,0,0.18); }
+.cp-dash .hp-figu-card.tono-ok{ --figu-accent: var(--lime); }
+.cp-dash .hp-figu-card.tono-warn{ --figu-accent: var(--amber); }
+.cp-dash .hp-figu-card.tono-bad{ --figu-accent: var(--rose); }
+.cp-dash .hp-figu-card.tono-info{ --figu-accent: var(--cyan); }
+.cp-dash .hp-figu-card.tono-neutral{ --figu-accent: var(--muted); }
+.cp-dash .hp-figu-card.on{ border-color:var(--figu-accent); }
+
+.cp-dash .hp-figu-cardhead{
+  display:flex; flex-direction:column; gap:6px; background:none; border:none; width:100%;
+  text-align:left; cursor:pointer; padding:var(--sp-3);
+  background:linear-gradient(90deg, color-mix(in srgb, var(--figu-accent) 10%, transparent), transparent 60%);
+  border-left:4px solid var(--figu-accent);
+}
+.cp-dash .hp-figu-cardhead-top{ display:flex; align-items:center; gap:var(--sp-2); }
+.cp-dash .hp-figu-cardhead-info{ flex:1; min-width:0; display:flex; flex-direction:column; gap:2px; }
+.cp-dash .hp-figu-nombre{ font-family:'Poppins',sans-serif; font-weight:700; font-size:var(--fs-base); color:var(--text); }
+.cp-dash .hp-figu-cardhead-top > svg{ flex-shrink:0; width:14px; height:14px; color:var(--muted); }
+.cp-dash .hp-figu-meta{ display:flex; align-items:center; gap:var(--sp-2); flex-wrap:wrap; }
+.cp-dash .hp-figu-escena{ font-size:var(--fs-xs); color:var(--muted); }
+.cp-dash .hp-figu-hora{ display:inline-flex; align-items:center; gap:3px; font-size:var(--fs-xs); color:var(--muted); white-space:nowrap; }
+.cp-dash .hp-figu-hora svg{ width:11px; height:11px; }
+.cp-dash .hp-figu-badge-estado{
+  flex-shrink:0; font-size:10px; font-family:'Poppins',sans-serif; font-weight:700; text-transform:uppercase;
+  letter-spacing:0.02em; color:var(--figu-accent); border:1px solid var(--figu-accent); padding:2px 8px; white-space:nowrap;
+}
+
+/* Anillo circular de confirmación — identidad visual propia de esta
+   herramienta (no la barra lineal genérica que ya usan otras tarjetas). */
+.cp-dash .hp-figu-ring{ position:relative; flex-shrink:0; width:38px; height:38px; }
+.cp-dash .hp-figu-ring svg{ width:100%; height:100%; transform:rotate(-90deg); }
+.cp-dash .hp-figu-ring-bg{ fill:none; stroke:var(--hl2); stroke-width:3; }
+.cp-dash .hp-figu-ring-fill{ fill:none; stroke:var(--figu-accent); stroke-width:3; stroke-linecap:round; transition:stroke-dashoffset 0.4s ease; }
+.cp-dash .hp-figu-ring-txt{
+  position:absolute; inset:0; display:flex; align-items:center; justify-content:center;
+  font-size:9px; font-weight:700; font-family:'Poppins',sans-serif; color:var(--text); letter-spacing:-0.02em;
+}
+.cp-dash .hp-figu-preview{
+  margin:0; font-size:var(--fs-xs); color:var(--muted); overflow:hidden; text-overflow:ellipsis;
+  display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical;
+}
+
+.cp-dash .hp-figu-detalle{
+  display:flex; flex-direction:column; gap:var(--sp-3); padding:0 var(--sp-3) var(--sp-3); border-top:1px dashed var(--line); margin-top:4px;
+}
+.cp-dash .hp-figu-row2{ display:grid; grid-template-columns:1fr 1fr; gap:var(--sp-2); }
+@media (max-width:480px){ .cp-dash .hp-figu-row2{ grid-template-columns:1fr; } }
+.cp-dash .hp-figu-field{ display:flex; flex-direction:column; gap:4px; }
+.cp-dash .hp-figu-field > span{
+  display:inline-flex; align-items:center; gap:4px; font-size:var(--fs-xs); font-weight:600; color:var(--muted);
+}
+.cp-dash .hp-figu-field > span svg{ width:12px; height:12px; }
+.cp-dash .hp-figu-field-block{ grid-column:1 / -1; }
+.cp-dash .hp-figu-input, .cp-dash .hp-figu-textarea{
+  font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,sans-serif; font-size:var(--fs-sm);
+  color:var(--text); background:var(--hl1); border:1px solid var(--line); padding:6px 8px; width:100%;
+}
+.cp-dash .hp-figu-textarea{ resize:vertical; }
+.cp-dash .hp-figu-input:read-only, .cp-dash .hp-figu-textarea:read-only{ opacity:0.75; }
+
 .cp-dash .hp-tad-card{
   background:var(--bg-2); border:1px solid var(--line); border-left:3px solid var(--cat-accent, var(--line));
   padding:var(--sp-3); display:flex; flex-direction:column; gap:var(--sp-2);
@@ -6755,6 +6939,92 @@
 @media (max-width:640px){
   .cp-dash .hp-wrap-grid{ grid-template-columns:1fr; }
 }
+
+/* Backup y verificación de material (checksum) — DIT (Fotografía). Rediseño
+   real tras rebote de Nico ("tabla de celdas me genera rechazo"): cada
+   tarjeta muestra de un vistazo si el checksum de cada copia coincide con
+   el origen (chips verde/rojo/ámbar) y el progreso real contra el mínimo
+   3-2-1, con el detalle completo (copias editables + log MHL) plegado
+   detrás de un expandible — nunca una grilla de celdas. */
+.cp-dash .hp-dit-wrap{ padding:var(--sp-3) var(--gutter) var(--sp-4); }
+.cp-dash .hp-dit-grid{ display:flex; flex-direction:column; gap:var(--sp-3); }
+.cp-dash .hp-dit-card{
+  background:var(--bg-2); border:1px solid var(--line); border-left:3px solid var(--line);
+  padding:var(--sp-3); display:flex; flex-direction:column; gap:var(--sp-2);
+  transition:border-color 0.15s ease, box-shadow 0.15s ease;
+}
+.cp-dash .hp-dit-card.tono-ok{ border-left-color:var(--lime); }
+.cp-dash .hp-dit-card.tono-warn{ border-left-color:var(--amber); }
+.cp-dash .hp-dit-card.tono-bad{ border-left-color:var(--rose); box-shadow:0 0 0 1px rgba(var(--rose-rgb, 229,62,62), 0.15); }
+.cp-dash .hp-dit-card.formateada{ opacity:0.75; }
+.cp-dash .hp-dit-head{ display:flex; align-items:center; gap:10px; cursor:pointer; }
+.cp-dash .hp-dit-icono{ flex-shrink:0; display:flex; width:20px; height:20px; color:var(--acc); }
+.cp-dash .hp-dit-icono svg{ width:100%; height:100%; }
+.cp-dash .hp-dit-head-txt{ flex:1; min-width:0; display:flex; flex-direction:column; gap:1px; }
+.cp-dash .hp-dit-soporte{
+  font-family:'Poppins',sans-serif; font-weight:700; font-size:var(--fs-base); color:var(--text);
+  background:none; border:none; padding:0;
+}
+.cp-dash .hp-dit-soporte:focus{ outline:none; }
+.cp-dash .hp-dit-meta{ font-size:var(--fs-xs); color:var(--muted); }
+.cp-dash .hp-dit-badge-formateada{
+  display:inline-flex; align-items:center; gap:4px; font-family:'Poppins',sans-serif; font-weight:700; font-size:10px;
+  text-transform:uppercase; letter-spacing:0.03em; color:var(--bg); background:var(--lime); padding:2px 6px; flex-shrink:0;
+}
+.cp-dash .hp-dit-badge-formateada svg{ width:10px; height:10px; }
+.cp-dash .hp-dit-chevron{ flex-shrink:0; background:none; border:none; color:var(--muted); cursor:pointer; display:flex; }
+.cp-dash .hp-dit-chevron svg{ width:16px; height:16px; }
+.cp-dash .hp-dit-checksum-row{ display:flex; flex-direction:column; gap:var(--sp-2); padding:var(--sp-2); background:var(--hl1); border:1px solid var(--line); }
+.cp-dash .hp-dit-checksum-origen{ display:flex; align-items:center; gap:8px; flex-wrap:wrap; }
+.cp-dash .hp-dit-checksum-label{ display:inline-flex; align-items:center; gap:4px; font-size:10px; color:var(--muted); text-transform:uppercase; letter-spacing:0.03em; flex-shrink:0; }
+.cp-dash .hp-dit-checksum-label svg{ width:12px; height:12px; }
+.cp-dash .hp-dit-checksum-origen code{ font-size:var(--fs-xs); color:var(--text); word-break:break-all; }
+.cp-dash .hp-dit-copias-chips{ display:flex; flex-wrap:wrap; gap:6px; }
+.cp-dash .hp-dit-sin-copias{ font-size:var(--fs-xs); color:var(--muted); font-style:italic; }
+.cp-dash .hp-dit-chip{
+  display:inline-flex; align-items:center; gap:4px; font-size:var(--fs-xs); font-weight:600;
+  padding:3px 8px; border:1px solid var(--line); background:var(--bg);
+}
+.cp-dash .hp-dit-chip svg{ width:11px; height:11px; }
+.cp-dash .hp-dit-chip.estado-ok{ color:var(--lime); border-color:var(--lime); }
+.cp-dash .hp-dit-chip.estado-bad{ color:var(--rose); border-color:var(--rose); }
+.cp-dash .hp-dit-chip.estado-pend{ color:var(--amber); border-color:var(--amber); }
+.cp-dash .hp-dit-321{ display:flex; align-items:center; gap:var(--sp-2); flex-wrap:wrap; }
+.cp-dash .hp-dit-321-bar{ flex:1; min-width:80px; height:8px; background:var(--hl2); }
+.cp-dash .hp-dit-321-fill{ height:100%; background:linear-gradient(90deg, var(--amber), var(--lime)); transition:width 0.3s ease; }
+.cp-dash .hp-dit-321-txt{ font-size:var(--fs-xs); color:var(--muted); white-space:nowrap; }
+.cp-dash .hp-dit-ok-formatear{ display:inline-flex; align-items:center; gap:4px; font-size:var(--fs-xs); font-weight:700; color:var(--lime); }
+.cp-dash .hp-dit-ok-formatear svg{ width:12px; height:12px; }
+.cp-dash .hp-dit-no-formatear{ font-size:var(--fs-xs); color:var(--muted); }
+.cp-dash .hp-dit-detalle{ display:flex; flex-direction:column; gap:var(--sp-2); padding-top:var(--sp-2); border-top:1px dashed var(--line); }
+.cp-dash .hp-dit-escenas{
+  font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,sans-serif; font-size:var(--fs-sm);
+  color:var(--muted); background:var(--hl1); border:1px solid var(--line); padding:6px; resize:vertical;
+}
+.cp-dash .hp-dit-field{ display:flex; flex-direction:column; gap:2px; }
+.cp-dash .hp-dit-field span{ font-size:10px; color:var(--muted); text-transform:uppercase; letter-spacing:0.03em; }
+.cp-dash .hp-dit-field input{
+  font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,sans-serif; font-size:var(--fs-sm);
+  color:var(--text); background:var(--hl1); border:1px solid var(--line); padding:6px;
+}
+.cp-dash .hp-dit-field input:focus{ outline:none; border-color:var(--acc); }
+.cp-dash .hp-dit-copias-detalle{ display:flex; flex-direction:column; gap:6px; }
+.cp-dash .hp-dit-copias-label{ font-size:10px; color:var(--muted); text-transform:uppercase; letter-spacing:0.03em; }
+.cp-dash .hp-dit-copia-row{ display:flex; align-items:center; gap:6px; flex-wrap:wrap; }
+.cp-dash .hp-dit-copia-row input{
+  flex:1; min-width:120px; font-size:var(--fs-sm); color:var(--text); background:var(--hl1); border:1px solid var(--line); padding:6px;
+}
+.cp-dash .hp-dit-copia-row input:focus{ outline:none; border-color:var(--acc); }
+.cp-dash .hp-dit-mhl{ display:flex; flex-direction:column; gap:4px; }
+.cp-dash .hp-dit-mhl-label{ display:inline-flex; align-items:center; gap:4px; font-size:10px; color:var(--muted); text-transform:uppercase; letter-spacing:0.03em; }
+.cp-dash .hp-dit-mhl-label svg{ width:12px; height:12px; }
+.cp-dash .hp-dit-add{
+  display:inline-flex; align-items:center; gap:6px; margin-top:var(--sp-2); font-family:'Poppins',sans-serif; font-size:var(--fs-sm); font-weight:600;
+  color:var(--text); background:var(--bg-2); border:1px solid var(--line); border-left:3px solid var(--acc);
+  padding:7px 12px; cursor:pointer; transition:border-color 0.15s ease, transform 0.1s ease;
+}
+.cp-dash .hp-dit-add svg{ width:14px; height:14px; color:var(--acc); }
+.cp-dash .hp-dit-add:hover{ border-color:var(--acc); transform:translateY(-1px); }
 
 /* ===========================================================================
    MEMORIA DE RRHH — línea de tiempo institucional de decisiones/políticas
@@ -6972,6 +7242,183 @@
   .cp-dash .ens-timeline{ padding-left:12px; }
   .cp-dash .ens-sesion-card{ margin-left:var(--sp-2); }
   .cp-dash .ens-field-select select{ max-width:none; }
+}
+
+/* ---- Notas de preparación del personaje (rep-notas-preparacion) ---- */
+.cp-dash .rnp-hex{ background:var(--violet) !important; }
+.cp-dash .rnp-btn-acc{ color:var(--violet); border-color:var(--violet); }
+.cp-dash .rnp-btn-acc:hover{ background:var(--violet); color:#0D0D12; }
+.cp-dash .rnp-guardado{ margin:0 var(--gutter); }
+.cp-dash .rnp-wrap{ padding:var(--sp-4) var(--gutter) var(--sp-6); display:flex; flex-direction:column; gap:var(--sp-4); }
+
+/* Nivel 1 — grid de personajes. */
+.cp-dash .rnp-grid{ display:grid; grid-template-columns:repeat(auto-fill,minmax(230px,1fr)); gap:var(--sp-3); }
+.cp-dash .rnp-card{
+  position:relative; text-align:left; display:flex; flex-direction:column; gap:0;
+  background:var(--bg-2); border:1px solid var(--line); padding:0 0 var(--sp-3);
+  cursor:pointer; font-family:inherit; color:var(--text); overflow:hidden;
+  transition:border-color var(--dur) ease, transform var(--dur) ease;
+}
+.cp-dash .rnp-card:hover{ border-color:var(--violet); transform:translateY(-2px); }
+.cp-dash .rnp-card-retrato{ position:relative; width:100%; aspect-ratio:4/3; background:var(--bg); overflow:hidden; }
+.cp-dash .rnp-card-retrato img,
+.cp-dash .rnp-card-retrato .rnp-retrato-svg{ width:100%; height:100%; object-fit:cover; display:block; }
+.cp-dash .rnp-card-notas{
+  position:absolute; right:8px; top:8px; display:inline-flex; align-items:center; gap:4px; font-size:var(--fs-xs);
+  color:var(--violet); border:1px solid rgba(201,138,242,0.4); background:rgba(201,138,242,0.12); padding:2px 6px;
+}
+.cp-dash .rnp-card-id{ display:flex; align-items:baseline; justify-content:space-between; gap:8px; flex-wrap:wrap; padding:var(--sp-3) var(--sp-4) 2px; }
+.cp-dash .rnp-card-nombre{ font-family:'Poppins',sans-serif; font-weight:700; font-size:var(--fs-md); }
+.cp-dash .rnp-card-actor{ color:var(--muted); font-size:var(--fs-sm); }
+.cp-dash .rnp-card-ocup{ margin:2px var(--sp-4) 0; color:var(--muted); font-size:var(--fs-sm); }
+.cp-dash .rnp-card-stats{ display:flex; flex-direction:column; gap:6px; padding:var(--sp-2) var(--sp-4) 0; }
+.cp-dash .rnp-card-progreso{ display:flex; flex-direction:column; gap:3px; }
+.cp-dash .rnp-card-progreso-bar{ height:5px; background:var(--hl2); overflow:hidden; }
+.cp-dash .rnp-card-progreso-bar span{ display:block; height:100%; background:var(--violet); }
+.cp-dash .rnp-card-progreso-txt{ font-size:var(--fs-xs); color:var(--muted); }
+.cp-dash .rnp-card-meta{ display:flex; gap:10px; color:var(--muted); font-size:var(--fs-xs); }
+.cp-dash .rnp-card-meta span{ display:inline-flex; align-items:center; gap:4px; }
+.cp-dash .rnp-card-arco-actual{
+  margin:6px var(--sp-4) 0; padding-top:8px; border-top:1px dashed var(--line); font-size:var(--fs-sm); color:var(--text);
+  display:flex; align-items:flex-start; gap:6px; line-height:1.4;
+}
+.cp-dash .rnp-card-arco-actual svg{ flex-shrink:0; margin-top:2px; color:var(--violet); }
+
+/* Cabecera de ficha — nivel 2 (hero, regla "herramienta insignia" aplicada
+   tras rebote de Nico 28/11: colores reales, secciones distinguibles). */
+.cp-dash .rnp-ficha-hero{
+  background:linear-gradient(135deg, var(--bg-2) 0%, var(--bg) 100%); border:1px solid var(--line);
+  padding:var(--sp-3) var(--sp-3) 0; display:flex; flex-direction:column; gap:var(--sp-3);
+}
+.cp-dash .rnp-ficha-head{ display:flex; gap:var(--sp-3); align-items:flex-start; }
+.cp-dash .rnp-ficha-retrato{
+  width:104px; height:130px; flex-shrink:0; border:1px solid var(--line); overflow:hidden;
+  box-shadow:0 8px 20px rgba(0,0,0,0.25);
+}
+.cp-dash .rnp-ficha-retrato img, .cp-dash .rnp-ficha-retrato .rnp-retrato-svg{ width:100%; height:100%; object-fit:cover; display:block; }
+.cp-dash .rnp-ficha-id{ display:flex; flex-direction:column; gap:7px; flex:1; min-width:0; padding-top:6px; }
+.cp-dash .rnp-ficha-actor, .cp-dash .rnp-ficha-ocup, .cp-dash .rnp-ficha-edad{ font-size:var(--fs-base); }
+.cp-dash .rnp-ficha-actor{ font-family:'Poppins',sans-serif; font-weight:700; font-size:var(--fs-lg); }
+.cp-dash .rnp-ficha-ocup, .cp-dash .rnp-ficha-edad{ color:var(--muted); }
+.cp-dash .rnp-ficha-actor-in, .cp-dash .rnp-ficha-ocup-in, .cp-dash .rnp-ficha-edad-in{
+  background:var(--bg); border:1px solid var(--line); color:var(--text); font-family:inherit; font-size:var(--fs-sm); padding:6px 8px; width:100%;
+}
+.cp-dash .rnp-ficha-actor-in:focus, .cp-dash .rnp-ficha-ocup-in:focus, .cp-dash .rnp-ficha-edad-in:focus{ outline:none; border-color:var(--violet); }
+.cp-dash .rnp-ficha-motivacion{
+  display:flex; align-items:flex-start; gap:var(--sp-2); border-top:1px solid var(--line);
+  padding:var(--sp-3) 0; margin-top:-2px;
+}
+.cp-dash .rnp-ficha-motivacion-icon{ color:var(--amber); flex-shrink:0; margin-top:3px; }
+.cp-dash .rnp-ficha-motivacion p{
+  margin:0; font-family:'Poppins',sans-serif; font-style:italic; font-size:var(--fs-base); color:var(--text); line-height:1.5;
+}
+.cp-dash .rnp-ficha-motivacion-in{
+  flex:1; background:var(--bg); border:1px solid var(--line); color:var(--text); font-family:inherit; font-style:italic;
+  font-size:var(--fs-base); padding:7px 9px; resize:vertical;
+}
+.cp-dash .rnp-ficha-motivacion-in:focus{ outline:none; border-color:var(--amber); }
+
+/* Pestañas internas — cada una con su propio acento (var(--rnp-tab-acc)). */
+.cp-dash .rnp-tabs{ display:flex; gap:4px; overflow-x:auto; border-bottom:1px solid var(--line); padding-bottom:0; }
+.cp-dash .rnp-tab{
+  display:inline-flex; align-items:center; gap:6px; white-space:nowrap; background:none; border:none;
+  border-bottom:2px solid transparent; color:var(--muted); font-family:inherit; font-size:var(--fs-sm);
+  padding:var(--sp-2) var(--sp-3); cursor:pointer; flex-shrink:0; transition:color 0.15s ease, border-color 0.15s ease;
+}
+.cp-dash .rnp-tab:hover{ color:var(--text); }
+.cp-dash .rnp-tab.active{ color:var(--rnp-tab-acc, var(--violet)); border-bottom-color:var(--rnp-tab-acc, var(--violet)); font-weight:700; }
+.cp-dash .rnp-tab-count{ color:var(--bg); font-size:var(--fs-xs); padding:1px 6px; border-radius:10px; font-weight:700; }
+.cp-dash .rnp-tab-body{ display:flex; flex-direction:column; gap:var(--sp-3); }
+
+/* Biografía — tarjetas con acento por campo (var(--rnp-bio-acc)), ya no una
+   lista de texto plano: pedido explícito de Nico (28/11) de "ver colores,
+   distintas secciones" al entrar al detalle del personaje. */
+.cp-dash .rnp-bio-grid{ display:grid; grid-template-columns:repeat(auto-fit, minmax(240px, 1fr)); gap:var(--sp-3); }
+.cp-dash .rnp-bio-card{
+  background:var(--bg-2); border:1px solid var(--line); border-left:3px solid var(--rnp-bio-acc, var(--line));
+  padding:var(--sp-3); display:flex; flex-direction:column; gap:8px;
+  transition:transform 0.15s ease, box-shadow 0.15s ease;
+}
+.cp-dash .rnp-bio-card:hover{ transform:translateY(-2px); box-shadow:0 6px 16px rgba(0,0,0,0.18); }
+.cp-dash .rnp-bio-card-head{ display:flex; align-items:center; gap:7px; }
+.cp-dash .rnp-bio-card-icon{ color:var(--rnp-bio-acc, var(--muted)); flex-shrink:0; display:flex; }
+.cp-dash .rnp-bio-card-label{ font-size:var(--fs-xs); text-transform:uppercase; letter-spacing:0.03em; color:var(--muted); font-family:'Poppins',sans-serif; font-weight:700; }
+.cp-dash .rnp-bio-card p{ margin:0; font-size:var(--fs-base); line-height:1.6; color:var(--text); }
+.cp-dash .rnp-bio-card input, .cp-dash .rnp-bio-card textarea{
+  background:var(--bg); border:1px solid var(--line); color:var(--text); font-family:inherit; font-size:var(--fs-base);
+  padding:7px 9px; width:100%; resize:vertical;
+}
+.cp-dash .rnp-bio-card input:focus, .cp-dash .rnp-bio-card textarea:focus{ outline:none; border-color:var(--rnp-bio-acc, var(--violet)); }
+.cp-dash .rnp-bio-card-foto{ grid-column:1 / -1; }
+.cp-dash .rnp-vacio{ color:var(--muted); font-style:italic; font-size:var(--fs-base); }
+
+/* Objetivos por escena. */
+.cp-dash .rnp-lista{ display:flex; flex-direction:column; gap:var(--sp-2); }
+.cp-dash .rnp-obj-row{ display:flex; align-items:flex-start; gap:var(--sp-2); background:var(--bg-2); border:1px solid var(--line); padding:var(--sp-3); }
+.cp-dash .rnp-obj-tono{ width:8px; height:8px; border-radius:50%; margin-top:8px; flex-shrink:0; }
+.cp-dash .rnp-obj-escena{ width:110px; flex-shrink:0; background:var(--bg); border:1px solid var(--line); color:var(--text); font-family:inherit; font-size:var(--fs-sm); padding:6px 8px; }
+.cp-dash .rnp-obj-texto{ flex:1; min-width:0; background:var(--bg); border:1px solid var(--line); color:var(--text); font-family:inherit; font-size:var(--fs-sm); padding:6px 8px; resize:vertical; }
+.cp-dash .rnp-obj-ro{ display:flex; flex-direction:column; gap:4px; flex:1; min-width:0; }
+.cp-dash .rnp-obj-ro-head{ display:flex; align-items:center; gap:8px; justify-content:space-between; }
+.cp-dash .rnp-obj-escena-txt{ font-family:'Poppins',sans-serif; font-weight:700; font-size:var(--fs-sm); }
+.cp-dash .rnp-obj-ro p{ margin:0; font-size:var(--fs-base); line-height:1.5; }
+.cp-dash .rnp-estado-badge{ border:1px solid; padding:2px 8px; font-size:var(--fs-xs); font-family:'Poppins',sans-serif; font-weight:700; flex-shrink:0; }
+.cp-dash .rnp-btn-icon{ background:none; border:1px solid var(--line); color:var(--muted); padding:6px; cursor:pointer; flex-shrink:0; }
+.cp-dash .rnp-btn-icon:hover{ color:var(--rose); border-color:var(--rose); }
+.cp-dash .rnp-add{ align-self:flex-start; }
+@media (max-width:640px){
+  .cp-dash .rnp-obj-row{ flex-wrap:wrap; }
+  .cp-dash .rnp-obj-escena{ width:100%; }
+}
+
+/* Relaciones. */
+.cp-dash .rnp-rel-grid{ display:grid; grid-template-columns:repeat(auto-fill,minmax(220px,1fr)); gap:var(--sp-3); align-items:start; }
+.cp-dash .rnp-rel-card{
+  position:relative; background:var(--bg-2); border:1px solid var(--line); border-left:3px solid var(--line);
+  padding:var(--sp-3); display:flex; flex-direction:column; gap:6px;
+}
+.cp-dash .rnp-rel-head{ display:flex; align-items:center; justify-content:space-between; gap:8px; }
+.cp-dash .rnp-rel-nombre{ font-family:'Poppins',sans-serif; font-weight:700; font-size:var(--fs-base); }
+.cp-dash .rnp-rel-actor{ color:var(--muted); font-size:var(--fs-sm); }
+.cp-dash .rnp-rel-card p{ margin:0; font-size:var(--fs-sm); line-height:1.5; }
+.cp-dash .rnp-rel-nombre-in, .cp-dash .rnp-rel-actor-in{
+  background:var(--bg); border:1px solid var(--line); color:var(--text); font-family:inherit; font-size:var(--fs-sm); padding:6px 8px; width:100%;
+}
+.cp-dash .rnp-rel-card textarea{ background:var(--bg); border:1px solid var(--line); color:var(--text); font-family:inherit; font-size:var(--fs-sm); padding:6px 8px; width:100%; resize:vertical; }
+.cp-dash .rnp-rel-del{ align-self:flex-end; }
+.cp-dash .rnp-rel-add{ align-self:flex-start; }
+
+/* Arco emocional — línea de tiempo horizontal en desktop, vertical en móvil. */
+.cp-dash .rnp-arco-timeline{ display:flex; flex-direction:column; gap:0; position:relative; padding-left:16px; border-left:2px solid var(--line); }
+.cp-dash .rnp-arco-punto{ position:relative; padding-bottom:var(--sp-4); }
+.cp-dash .rnp-arco-punto:last-child{ padding-bottom:0; }
+.cp-dash .rnp-arco-dot{ position:absolute; left:-21px; top:14px; width:9px; height:9px; border-radius:50%; background:var(--violet); }
+.cp-dash .rnp-arco-card{ background:var(--bg-2); border:1px solid var(--line); margin-left:var(--sp-3); padding:var(--sp-3); display:flex; flex-direction:column; gap:6px; position:relative; }
+.cp-dash .rnp-arco-momento{ font-family:'Poppins',sans-serif; font-weight:700; font-size:var(--fs-sm); color:var(--violet); }
+.cp-dash .rnp-arco-estado{ font-size:var(--fs-base); }
+.cp-dash .rnp-arco-card p{ margin:0; font-size:var(--fs-sm); color:var(--muted); line-height:1.5; }
+.cp-dash .rnp-arco-momento-in, .cp-dash .rnp-arco-estado-in{
+  background:var(--bg); border:1px solid var(--line); color:var(--text); font-family:inherit; font-size:var(--fs-sm); padding:6px 8px; width:100%;
+}
+.cp-dash .rnp-arco-card textarea{ background:var(--bg); border:1px solid var(--line); color:var(--text); font-family:inherit; font-size:var(--fs-sm); padding:6px 8px; width:100%; resize:vertical; }
+.cp-dash .rnp-arco-del{ position:absolute; right:var(--sp-3); top:var(--sp-3); }
+
+/* Notas de ensayo recibidas. */
+.cp-dash .rnp-notas-lista{ display:flex; flex-direction:column; gap:var(--sp-2); }
+.cp-dash .rnp-nota-card{ display:flex; gap:var(--sp-2); background:var(--bg-2); border:1px solid var(--line); border-left:3px solid var(--violet); padding:var(--sp-3); }
+.cp-dash .rnp-nota-icon{ color:var(--violet); flex-shrink:0; margin-top:2px; }
+.cp-dash .rnp-nota-body{ display:flex; flex-direction:column; gap:6px; flex:1; min-width:0; }
+.cp-dash .rnp-nota-meta-row{ display:flex; gap:8px; align-items:center; flex-wrap:wrap; }
+.cp-dash .rnp-nota-fecha-in{ background:var(--bg); border:1px solid var(--line); color:var(--text); font-family:inherit; font-size:var(--fs-sm); padding:6px 8px; }
+.cp-dash .rnp-nota-de-in{ flex:1; min-width:140px; background:var(--bg); border:1px solid var(--line); color:var(--text); font-family:inherit; font-size:var(--fs-sm); padding:6px 8px; }
+.cp-dash .rnp-nota-card textarea{ background:var(--bg); border:1px solid var(--line); color:var(--text); font-family:inherit; font-size:var(--fs-sm); padding:6px 8px; width:100%; resize:vertical; }
+.cp-dash .rnp-nota-meta-row-ro{ display:flex; gap:10px; align-items:baseline; flex-wrap:wrap; }
+.cp-dash .rnp-nota-fecha{ font-family:'Poppins',sans-serif; font-weight:700; font-size:var(--fs-xs); color:var(--muted); }
+.cp-dash .rnp-nota-de{ font-size:var(--fs-sm); color:var(--violet); font-weight:600; }
+.cp-dash .rnp-nota-card p{ margin:0; font-size:var(--fs-base); line-height:1.5; }
+@media (max-width:640px){
+  .cp-dash .rnp-arco-timeline{ padding-left:12px; }
+  .cp-dash .rnp-arco-card{ margin-left:var(--sp-2); }
 }
 
 /* ---- Memoria de making of (mo-memoria): documento + tablero de escenas ---- */

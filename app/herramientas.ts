@@ -484,6 +484,13 @@ const transporteLogistica: Herramienta = {
     { key: "hora_salida", label: "Hora de salida" },
     { key: "hora_llegada", label: "Hora estimada llegada" },
     { key: "estado", label: "Estado", tipo: "estado", opciones: ["Programado", "En ruta", "Llegó", "Cancelado"] },
+    // Paradas intermedias del mismo recorrido (tramos con escalas) — bug QA
+    // 27-28/11: origen/destino solo modelaba un trayecto directo, sin forma
+    // de encadenar paradas del mismo viaje (ej. hotel → aeropuerto → set).
+    { key: "paradas", label: "Paradas intermedias", tipo: "repetible", sub: [
+      { key: "lugar", label: "Lugar" },
+      { key: "hora", label: "Hora" },
+    ]},
     { key: "notas", label: "Notas", tipo: "largo" },
   ],
 };
@@ -2631,7 +2638,7 @@ export const HERRAMIENTAS: Record<string, Record<string, CargoTools>> = {
           columnas: [
             { key: "doc", label: "Documento" },
             { key: "contraparte", label: "Contraparte" },
-            { key: "vigencia", label: "Vigencia" },
+            { key: "vigencia", label: "Vigencia", tipo: "fecha" },
             { key: "estado", label: "Firma", tipo: "estado", opciones: ["Pendiente", "Enviado", "Firmado"] },
           ],
         },
@@ -2730,6 +2737,16 @@ export const HERRAMIENTAS: Record<string, Record<string, CargoTools>> = {
           id: "dir-control-horarios",
           nombre: "Avisos y confirmaciones de citación al equipo",
           tipo: "tabla",
+          // Dato: tabla (una fila = un aviso enviado a un destinatario/depto).
+          // Vista: panel a medida (AvisoCitacionBoard en HerramientaPanel.tsx),
+          // tablero kanban de 3 columnas por estado de confirmación
+          // (Pendiente/No leído/Confirmado) — rediseño 25/11 tras objeción del
+          // comité (ronda 1): esto es un log de notificaciones operativas, no
+          // una planilla de conceptos/montos, y la pregunta real de la 1AD es
+          // "¿a quién le mandé qué, y quién me confirmó?", que el kanban
+          // responde de un vistazo sin abrir cada fila. Las columnas de acá
+          // siguen existiendo para que el dato quede tipado/exportable, aunque
+          // el motor genérico nunca renderiza esto como tabla plana.
           hint: "Centro de avisos operativos al equipo (citación, cambios de horario de último momento) con confirmación de recepción por destinatario. No es un registro de tiempos/overtime (ver Control de horarios y avisos al equipo (1AD)).",
           columnas: [
             { key: "mensaje", label: "Aviso / mensaje", tipo: "largo" },
@@ -2942,6 +2959,7 @@ export const HERRAMIENTAS: Record<string, Record<string, CargoTools>> = {
             { key: "nombre", label: "Localización" },
             { key: "direccion", label: "Dirección", tipo: "largo" },
             { key: "contacto", label: "Contacto propietario" },
+            { key: "organismo", label: "Organismo que otorga el permiso", tipo: "estado", opciones: ["Ayuntamiento", "Confederación Hidrográfica / organismo de cuenca", "Propietario privado", "Otro"] },
             { key: "permiso", label: "Permiso", tipo: "estado", opciones: ["Pendiente", "Solicitado", "Concedido"] },
             { key: "coste", label: "Coste" },
             { key: "notas", label: "Notas (accesos, ruido, luz)", tipo: "largo" },
@@ -3192,7 +3210,26 @@ export const HERRAMIENTAS: Record<string, Record<string, CargoTools>> = {
     "DIT (Imagen Digital)": {
       departamento: [paletaColor],
       cargo: [
-        { id: "foto-dit-backup", nombre: "Backup y verificación de material (checksum)", tipo: "checklist" },
+        {
+          id: "foto-dit-backup", nombre: "Backup y verificación de material (checksum)", tipo: "tabla",
+          hint: "Cada soporte de cámara descargado, con checksum de origen y al menos 2 copias verificadas antes de formatear la tarjeta.",
+          columnas: [
+            { key: "soporte", label: "Soporte / Tarjeta" },
+            { key: "fecha_descarga", label: "Fecha de descarga", tipo: "fecha" },
+            { key: "escenas", label: "Escenas / Tomas", tipo: "largo" },
+            { key: "tamano_gb", label: "Tamaño (GB)", tipo: "num" },
+            { key: "checksum_origen", label: "Checksum de origen" },
+            {
+              key: "copias", label: "Copias verificadas", tipo: "repetible", sub: [
+                { key: "destino", label: "Destino (disco/LTO/nube)" },
+                { key: "checksum_copia", label: "Checksum de la copia" },
+                { key: "coincide", label: "Coincide con origen", tipo: "estado", opciones: ["Sí", "No", "Pendiente"] },
+              ],
+            },
+            { key: "tarjeta_formateada", label: "Tarjeta formateada", tipo: "estado", opciones: ["No", "Sí — tras 2+ copias OK"] },
+            { key: "mhl", label: "Reporte MHL / log de verificación", tipo: "archivo" as const },
+          ],
+        },
         {
           id: "foto-dit-color", nombre: "Reporte de color y LUTs aplicados por escena", tipo: "tabla",
           columnas: [
@@ -3568,7 +3605,35 @@ export const HERRAMIENTAS: Record<string, Record<string, CargoTools>> = {
     "Reparto principal": {
       departamento: [fichaPersonaje, guionMarcado, calendarioCitaciones, vestMaqAsignado, contratoIndividual],
       cargo: [
-        { id: "rep-notas-preparacion", nombre: "Notas de preparación del personaje", tipo: "nota" },
+        {
+          id: "rep-notas-preparacion",
+          nombre: "Notas de preparación del personaje",
+          // Dato: tabla (una fila = un personaje completo que el actor/actriz
+          // prepara). Vista: panel a medida (RepNotasPreparacionPanel.tsx),
+          // ficha con pestañas por personaje (Biografía/Objetivos/
+          // Relaciones/Arco emocional/Notas recibidas) — ver justificación
+          // en ese archivo. Las columnas siguen existiendo para que el dato
+          // quede tipado y legible en exportaciones, aunque HerramientasPanel
+          // nunca monte la grilla genérica para este id.
+          tipo: "tabla",
+          hint: "Cuaderno de preparación del actor sobre su propio personaje: biografía, objetivos por escena, relaciones y arco emocional — nunca la vista del director sobre el actor.",
+          columnas: [
+            { key: "personaje", label: "Personaje" },
+            { key: "actor", label: "Actor/Actriz" },
+            { key: "edad", label: "Edad del personaje" },
+            { key: "ocupacion", label: "Ocupación" },
+            { key: "biografia", label: "Biografía / backstory", tipo: "largo" },
+            { key: "rasgos_fisicos", label: "Rasgos físicos y gestuales", tipo: "largo" },
+            { key: "voz_habla", label: "Voz y forma de hablar", tipo: "largo" },
+            { key: "objeto_personal", label: "Objeto personal significativo" },
+            { key: "motivacion_central", label: "Motivación central", tipo: "largo" },
+            { key: "foto_url", label: "Foto retrato", tipo: "archivo" },
+            { key: "objetivos_json", label: "Objetivos por escena (JSON)", tipo: "largo" },
+            { key: "relaciones_json", label: "Relaciones (JSON)", tipo: "largo" },
+            { key: "arco_json", label: "Arco emocional (JSON)", tipo: "largo" },
+            { key: "notas_json", label: "Notas de ensayo recibidas (JSON)", tipo: "largo" },
+          ],
+        },
         {
           id: "rep-agenda-personal-principal", nombre: "Mi agenda de rodaje personal", tipo: "tabla",
           hint: "Tus días de rodaje, horario de citación y escenas de cada jornada.",
@@ -3589,7 +3654,27 @@ export const HERRAMIENTAS: Record<string, Record<string, CargoTools>> = {
     },
     "Figuración": {
       departamento: [calendarioCitaciones, vestMaqAsignado],
-      cargo: [{ id: "rep-instrucciones-figuracion", nombre: "Instrucciones de figuración por jornada", tipo: "checklist" }],
+      cargo: [
+        {
+          id: "rep-instrucciones-figuracion", nombre: "Instrucciones de figuración por jornada", tipo: "tabla",
+          hint: "Qué necesita saber cada grupo de figurantes antes de entrar a rodar: punto de encuentro, vestuario, dónde se colocan, qué hacen en la escena y a quién llamar si algo falla.",
+          columnas: [
+            { key: "jornada", label: "Jornada", tipo: "fecha" },
+            { key: "grupo", label: "Grupo de figuración" },
+            { key: "escena", label: "Escena(s)" },
+            { key: "hora_citacion", label: "Hora de citación" },
+            { key: "punto_reunion", label: "Punto de reunión" },
+            { key: "num_figurantes", label: "Nº de figurantes", tipo: "num" },
+            { key: "confirmados", label: "Confirmados", tipo: "num" },
+            { key: "estado", label: "Estado", tipo: "estado", opciones: ["Por preparar", "Enviadas", "Confirmado", "Listo"] },
+            { key: "vestuario", label: "Vestuario/atrezzo requerido", tipo: "largo" },
+            { key: "posicion", label: "Dónde se colocan (marcas de plató)", tipo: "largo" },
+            { key: "movimiento", label: "Qué hacen en la escena", tipo: "largo" },
+            { key: "foto_referencia", label: "Foto de referencia de posición", tipo: "archivo" as const },
+            { key: "notas", label: "Notas", tipo: "largo" },
+          ],
+        },
+      ],
     },
   },
 
@@ -4122,6 +4207,29 @@ export const GENERAL_CHECKLIST_WRAP: Herramienta = {
   ],
 };
 
+// Registro automático de eventos confirmados desde otras herramientas
+// (hoy: avisos de citación de Asistencia de dirección). Nunca se edita a
+// mano desde acá — cada fila la crea la herramienta de origen cuando el
+// destinatario confirma, con fecha/hora y la explicación del evento.
+// Rebote de Nico (26/11, ronda 2): nada de tabla genérica — reusa el
+// patrón de agenda agrupada por día (AgendaDia, mismo componente que
+// dir-calendario-ensayos/rep-citaciones) en vez del TablaTool por defecto.
+// Orden de columnas pensado para esa vista: "destinatario" primero (así
+// queda como titular de la tarjeta, es el dato que más importa de un
+// vistazo), "origen_herramienta" como chip secundario.
+export const GENERAL_AGENDA_CONFIRMACIONES: Herramienta = {
+  id: "gen-agenda-confirmaciones",
+  nombre: "Agenda de confirmaciones",
+  tipo: "tabla",
+  columnas: [
+    { key: "fecha", label: "Fecha", tipo: "fecha" },
+    { key: "hora", label: "Hora" },
+    { key: "destinatario", label: "Para" },
+    { key: "origen_herramienta", label: "Origen" },
+    { key: "explicacion", label: "Explicación", tipo: "largo" },
+  ],
+};
+
 // Unión deduplicada de TODAS las herramientas de departamento del depto.
 export function deptTools(departamento: string): Herramienta[] {
   const dep = HERRAMIENTAS[departamento];
@@ -4168,7 +4276,7 @@ export const HERRAMIENTA_POR_ID: Record<string, Herramienta> = (() => {
       for (const h of [...ct.departamento, ...ct.cargo]) map[h.id] = h;
     }
   }
-  for (const h of [GENERAL_CALENDARIO, GENERAL_PLAN_RODAJE, GENERAL_ORDEN_RODAJE, GENERAL_CONTACTOS_EMERGENCIA, GENERAL_CHECKLIST_WRAP]) map[h.id] = h;
+  for (const h of [GENERAL_CALENDARIO, GENERAL_PLAN_RODAJE, GENERAL_ORDEN_RODAJE, GENERAL_CONTACTOS_EMERGENCIA, GENERAL_CHECKLIST_WRAP, GENERAL_AGENDA_CONFIRMACIONES]) map[h.id] = h;
   return map;
 })();
 
