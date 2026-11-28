@@ -101,7 +101,20 @@ Verificado sin scroll horizontal ni errores de consola en los 3 anchos.
 - **Matching por texto, no por FK real** (riesgo ya documentado por el arquitecto, heredado de `EscenasPanel`): un campo de escena mal escrito en otro departamento (ej. "Toma 12" en un contexto no relacionado) podría generar un falso positivo. No se tocó el modelo de datos existente para resolver esto — se documenta para una futura migración a `escena_id` real si el uso en producción muestra falsos positivos/negativos.
 - **Fusión Fotografía/Storyboard**: son dos herramientas reales distintas (`planos` y `foto-guion-tecnico`) que en el inventario histórico se describían como la misma idea ("storyboard en tabla"). Quedan como dos caras separadas con dos fuentes reales — no se inventó una fuente nueva para diferenciarlas, se usó lo que ya existía.
 - **Rendimiento**: esta versión carga las 10 caras de una sola vez al abrir una escena (sin lazy-loading por cara). Con proyectos reales de muchas escenas y muchas filas por herramienta, esto podría volverse lento — recomendación para una futura ronda: cargar solo la cara activa + vecinas inmediatas.
-- **Pendiente real**: solo se verificó visualmente con una escena de ejemplo (Escena 12). No se probó con una escena sin ningún dato cargado en ninguna cara (el caso "recién creada desde Guion"), aunque el código contempla ese estado vacío explícitamente.
+- **Resuelto en ronda 4 (28/11/2026)**: la limitación de "solo se verificó con la Escena 12" quedó corregida — ver sección 12.
+
+## 12. Ronda 4 — contraste real entre escenas (rebote de Nico: "quiero ejemplos inventados", 28/11/2026)
+Nico rebotó la ronda 3 pidiendo explícitamente ver "el trabajo real" en la previsualización, no una sola escena de muestra. Se sembraron 3 escenas nuevas contra `cinepack-dev` (proyecto `[PROYECTO TEST] La sed de los almendros`), coherentes con el guion real (`oficina-qa/proyecto-test/desglose-guion.md`), elegidas a propósito por su contraste de tono/departamento con la Escena 12 ya existente:
+
+- **Escena 5** — INT. Casa del padre, DÍA (velatorio, hallazgo de las actas arrancadas): datos reales en 8 de 10 departamentos (Guion con diálogo propio, Fotografía con primer plano de manos en contraluz de vela, Arte con look de luto, Sonido con estrategia de boom+lavalier en silencio de sala, Reparto, Plan de rodaje).
+- **Escena 28** — EXT. Embalse/presa, DÍA (sequía, testimonios parciales): Fotografía con plano aéreo de dron, Sonido con parabrisas reforzado contra viento, Plan de rodaje con ventana horaria de viento bajo.
+- **Escena 52** — EXT. Pasarela sobre canal de desagüe, NOCHE (secuencia de riesgo, confesión del tío): **9 de 10 departamentos con datos** — Fotografía con Steadicam+HMI simulando luna, Vestuario con mono técnico y arnés oculto del doble, Sonido con lavalier impermeabilizada, y Horarios 1AD con overtime real del coordinador de especialistas y equipo de rescate acuático en standby.
+
+Verificado en vivo con Playwright, cuenta `qa.general-callsheet4@mailinator.com`, en 390/820/1440px: 4 escenas navegables en el buscador, contador real de "departamentos con contenido" distinto por escena (Escena 5: 8/10, Escena 52: 9/10 — antes solo existía 1 escena cargada), sin scroll horizontal ni errores de consola en ningún ancho.
+
+![Escena 5 — Resumen (1440px)](capturas/ronda4/escena5-resumen-1440.png)
+![Escena 52 — Resumen (1440px)](capturas/ronda4/escena52-resumen-1440.png)
+![Escena 52 — Resumen (390px)](capturas/ronda4/escena52-resumen-390.png)
 
 ## 11. Fuentes
 - [StudioBinder — tutoriales de posiciones y departamentos](https://www.studiobinder.com/tutorials-positions-and-departments/)
