@@ -2,6 +2,9 @@
 
 Orden de trabajo. Objetivo: 2 expedientes completos al día; si no alcanzan el nivel exigido, 1 o ninguno (sección 1.4 de las reglas).
 
+## Ciclo 27/11/2026 (excepción 8:30) — Memoria de RRHH entregada
+**Memoria de RRHH** (Dirección de RRHH) completada: de nota vacía a tablero real de decisiones/políticas agrupado por estado, reusando `DocStatusBoard`. Ver `oficina/expedientes/2026-11-27_rrhh_memoria/`, PR pendiente de abrir, panel en `pendiente` esperando calificación de Nico. **Limitación honesta de este pase**: por el alcance de un solo fork sin delegación, no se corrió una ronda de investigación de competencia externa ni una revisión de comité independiente separada (solo autoverificación real con Playwright/tsc) — recomendado que una próxima pasada corra esa revisión independiente antes de dar esto por definitivamente cerrado. La segunda herramienta nueva del cupo del día no se llegó a arrancar en este pase. **Actualización 28/11:** rebotada "le falta bastante" (reusaba componente genérico) — ronda 2 reemplazó el tablero por `MemoriaRrhhTimeline` (componente propio, riel cronológico por año); calificada Cumple, ya mergeada.
+
 ## Actualizado 26/11/2026 — `rep-notas-preparacion` entregado
 Código ya existía de una pasada del 25/11 sin dossier/QA; hoy se completó el proceso (dossier de 11 secciones, tsc/build limpios, wiring verificado por código) — ver `oficina/expedientes/2026-11-25_reparto_notas-preparacion/`. **Bloqueo real documentado, no fabricado**: no hay cuenta de prueba con cargo "Reparto principal" en `oficina-qa/cargos.md`, y el registro público de la app está cerrado — QA de interacción real queda pendiente hasta que se cree esa cuenta (recomendado para la próxima noche de QA). Pendiente de tu calificación en el panel con esta limitación explícita. **Actualización 28/11:** ronda 2 rediseñó la vista de detalle por personaje; calificada Supera las expectativas, ya mergeada.
 

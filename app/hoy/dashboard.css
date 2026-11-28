@@ -7027,6 +7027,118 @@
 .cp-dash .hp-dit-add:hover{ border-color:var(--acc); transform:translateY(-1px); }
 
 /* ===========================================================================
+   MEMORIA DE RRHH — línea de tiempo institucional de decisiones/políticas
+   con normativa referenciada. Deliberadamente distinta de un tablero
+   agrupado por estado: se lee como un libro de actas cronológico, con
+   riel vertical, separadores por año, y normativa/afectados siempre
+   visibles sin abrir nada. Acento propio --mem-tono por estado.
+   =========================================================================== */
+.cp-dash .hp-mem-wrap{ padding:var(--sp-3) var(--gutter) var(--sp-4); max-width:720px; margin:0 auto; }
+.cp-dash .hp-mem-toolbar{
+  display:flex; align-items:center; gap:var(--sp-2); flex-wrap:wrap; margin-bottom:var(--sp-4);
+  padding-bottom:var(--sp-3); border-bottom:1px solid var(--line);
+}
+.cp-dash .hp-mem-search{
+  display:flex; align-items:center; gap:6px; flex:1; min-width:200px; padding:7px 10px;
+  background:var(--hl1); border:1px solid var(--line); color:var(--muted);
+}
+.cp-dash .hp-mem-search input{
+  flex:1; background:none; border:none; color:var(--text); font-size:var(--fs-sm);
+}
+.cp-dash .hp-mem-search input:focus{ outline:none; }
+.cp-dash .hp-mem-filtros{ display:flex; gap:6px; flex-wrap:wrap; }
+.cp-dash .hp-mem-filtro-chip{
+  display:inline-flex; align-items:center; gap:5px; font-family:'Poppins',sans-serif; font-weight:600; font-size:11px;
+  color:var(--muted); background:var(--bg-2); border:1px solid var(--line); padding:5px 10px; cursor:pointer;
+  transition:border-color 0.15s ease, color 0.15s ease;
+}
+.cp-dash .hp-mem-filtro-chip:hover{ border-color:var(--acc); color:var(--text); }
+.cp-dash .hp-mem-filtro-chip.on{ color:var(--bg); background:var(--acc); border-color:var(--acc); }
+.cp-dash .hp-mem-filtro-chip.tono-ok.on{ background:var(--lime); border-color:var(--lime); }
+.cp-dash .hp-mem-filtro-chip.tono-warn.on{ background:var(--amber); border-color:var(--amber); }
+.cp-dash .hp-mem-filtro-chip.tono-bad.on{ background:var(--rose); border-color:var(--rose); }
+.cp-dash .hp-mem-nueva{
+  display:inline-flex; align-items:center; gap:6px; font-family:'Poppins',sans-serif; font-weight:700; font-size:var(--fs-sm);
+  color:var(--bg); background:var(--lime); border:none; padding:8px 14px; cursor:pointer; transition:transform 0.1s ease;
+}
+.cp-dash .hp-mem-nueva:hover{ transform:translateY(-1px); }
+.cp-dash .hp-mem-rail{ display:flex; flex-direction:column; gap:0; position:relative; }
+.cp-dash .hp-mem-grupo{ position:relative; }
+.cp-dash .hp-mem-anio{ display:flex; align-items:center; gap:var(--sp-2); margin:var(--sp-3) 0; }
+.cp-dash .hp-mem-anio-linea{ flex:1; height:1px; background:var(--line); }
+.cp-dash .hp-mem-anio-txt{
+  font-family:'Poppins',sans-serif; font-weight:800; font-size:13px; color:var(--muted); letter-spacing:0.04em;
+}
+.cp-dash .hp-mem-item{
+  display:flex; gap:var(--sp-3); position:relative; padding-bottom:var(--sp-3);
+}
+.cp-dash .hp-mem-item:not(:last-child)::before{
+  content:""; position:absolute; left:13px; top:28px; bottom:0; width:2px; background:var(--line);
+}
+.cp-dash .hp-mem-dot{
+  flex-shrink:0; width:28px; height:28px; border-radius:50%; display:flex; align-items:center; justify-content:center;
+  background:var(--hl1); border:2px solid var(--line); color:var(--muted); z-index:1; margin-top:2px;
+}
+.cp-dash .hp-mem-item.tono-ok .hp-mem-dot{ border-color:var(--lime); color:var(--lime); background:var(--bg-2); }
+.cp-dash .hp-mem-item.tono-warn .hp-mem-dot{ border-color:var(--amber); color:var(--amber); background:var(--bg-2); }
+.cp-dash .hp-mem-item.tono-bad .hp-mem-dot{ border-color:var(--rose); color:var(--rose); background:var(--bg-2); }
+.cp-dash .hp-mem-card{
+  flex:1; min-width:0; background:var(--bg-2); border:1px solid var(--line); padding:var(--sp-3);
+  display:flex; flex-direction:column; gap:8px; transition:border-color 0.15s ease, transform 0.15s ease;
+}
+.cp-dash .hp-mem-item.tono-ok .hp-mem-card{ border-left:3px solid var(--lime); }
+.cp-dash .hp-mem-item.tono-warn .hp-mem-card{ border-left:3px solid var(--amber); }
+.cp-dash .hp-mem-item.tono-bad .hp-mem-card{ border-left:3px solid var(--rose); opacity:0.85; }
+.cp-dash .hp-mem-card:hover{ transform:translateX(2px); }
+.cp-dash .hp-mem-card-head{ display:flex; align-items:center; gap:8px; flex-wrap:wrap; }
+.cp-dash .hp-mem-fecha{
+  font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,sans-serif; font-size:11px; color:var(--muted);
+  background:var(--hl1); border:1px solid var(--line); padding:3px 6px;
+}
+.cp-dash .hp-mem-fecha:focus{ outline:none; border-color:var(--acc); }
+.cp-dash .hp-mem-card-head .hp-del{ margin-left:auto; }
+.cp-dash .hp-mem-titulo{
+  font-family:'Poppins',sans-serif; font-weight:700; font-size:var(--fs-base); color:var(--text);
+  background:none; border:none; padding:0; width:100%;
+}
+.cp-dash .hp-mem-titulo:focus{ outline:none; }
+.cp-dash .hp-mem-meta-row{ display:flex; gap:var(--sp-2); flex-wrap:wrap; }
+.cp-dash .hp-mem-normativa{
+  display:flex; align-items:center; gap:6px; font-size:var(--fs-xs); color:var(--sky,var(--acc));
+  background:var(--hl1); border:1px solid var(--line); padding:4px 8px; flex:1; min-width:0;
+}
+.cp-dash .hp-mem-normativa input{
+  flex:1; min-width:0; background:none; border:none; color:var(--text); font-size:var(--fs-xs);
+}
+.cp-dash .hp-mem-normativa input:focus{ outline:none; }
+.cp-dash .hp-mem-afectados-block{ display:flex; flex-direction:column; gap:4px; }
+.cp-dash .hp-mem-afectados{ display:flex; gap:6px; flex-wrap:wrap; align-items:center; }
+.cp-dash .hp-mem-chip{
+  display:inline-flex; align-items:center; gap:4px; font-size:11px; color:var(--text); background:var(--hl2);
+  border:1px solid var(--line); padding:3px 8px; border-radius:2px;
+}
+.cp-dash .hp-mem-chip-empty{ color:var(--muted); font-style:italic; }
+.cp-dash .hp-mem-afectados-edit{
+  font-size:11px; color:var(--muted); background:none; border:1px dashed var(--line); padding:3px 8px; width:100%;
+}
+.cp-dash .hp-mem-afectados-edit:focus{ outline:none; border-color:var(--acc); color:var(--text); }
+.cp-dash .hp-mem-expandir{
+  align-self:flex-start; display:inline-flex; align-items:center; gap:5px; font-size:11px; font-family:'Poppins',sans-serif;
+  color:var(--muted); background:none; border:none; padding:2px 0; cursor:pointer; margin-top:2px;
+}
+.cp-dash .hp-mem-expandir:hover{ color:var(--acc); }
+.cp-dash .hp-mem-contexto{
+  font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,sans-serif; font-size:var(--fs-sm); color:var(--text);
+  background:var(--hl1); border:1px solid var(--line); padding:8px; resize:vertical;
+}
+.cp-dash .hp-mem-contexto:focus{ outline:none; border-color:var(--acc); }
+@media (max-width:640px){
+  .cp-dash .hp-mem-wrap{ max-width:none; }
+  .cp-dash .hp-mem-toolbar{ flex-direction:column; align-items:stretch; }
+  .cp-dash .hp-mem-nueva{ justify-content:center; }
+}
+
+/* ===========================================================================
    NOTAS DE ENSAYO POR ACTOR/PERSONAJE — Dirección de actores
    Acento propio: --coral (ningún otro panel lo usa como acento fijo hoy,
    ver sistema-diseno.md). Nivel 1 = tarjetas por personaje; nivel 2 = línea
