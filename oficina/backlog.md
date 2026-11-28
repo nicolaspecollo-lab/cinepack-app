@@ -2,6 +2,17 @@
 
 Orden de trabajo. Objetivo: 2 expedientes completos al día; si no alcanzan el nivel exigido, 1 o ninguno (sección 1.4 de las reglas).
 
+## Bug de alta prioridad — triage QA nocturno 26/11/2026 — ✅ RESUELTO (27/11)
+**[1AD] Overtime y delta de horario no se calculan automáticamente** (`dir-control-horarios-1ad`, ya Consolidada/mergeada a `main` el 25/11). Fix real aplicado 27/11: `calcularDeltaOvertime()` deriva `delta_minutos`/`overtime` automáticamente desde `hora_prevista_wrap`/`hora_real_wrap`, umbral >30' Alerta / >60' Confirmado, override manual disponible. QA de regresión real contra `cinepack-dev` (3 casos: 90/40/0 min, todos correctos) + comité abreviado aprobado. PR #26 en borrador contra `jv179i`, pendiente de calificación de Nico y de Corte explícito (entrada `dir-control-horarios-1ad-fix-overtime` en el panel).
+
+## Pendiente de reconfirmar — no es bug confirmado todavía (QA nocturno 26/11/2026)
+**[Tareas admin] Persistencia del campo título** — la prueba de esta noche se rompió por un error del propio script de QA (navegación directa a `/hoy` sin pasar por la selección de proyecto, rompiendo el `localStorage` del proyecto activo), no por un fallo de la app. Categoría y prioridad sí persistieron correctamente en la misma prueba. Se deja para la próxima noche de QA (27/11), con flujo de login normal — no se abre como bug ni se asigna a desarrollador hasta reconfirmar.
+
+## Ideas de QA 26/11 (sin asignar, candidatas de backlog bajo, no urgentes)
+- 1AD: resumen agregado de overtime por departamento al pie del Gantt (reporte semanal al productor ejecutivo) — natural extensión del fix de arriba, evaluar cuando se construya el cálculo automático.
+- Tareas administrativas: extender el patrón "Cambios recientes + Deshacer" a otras herramientas con edición frecuente (ej. checklist de vehículos) — solo si Nico lo pide explícitamente.
+- Vehículos: filtro rápido "solo con alertas" en el mapa de tarjetas, si se suman más matrículas reales.
+
 ## Ciclo 26/11/2026 — entregado
 `gen-checklist-wrap` ("Checklist de wrap", scope General) entregada hoy — ver `oficina/expedientes/2026-11-25_general_checklist-wrap/` (necesidad ya existía del desarrollador del 25/11; se terminó de rebasar sobre jv179i actual, QA real en 390/820/1440px, dossier de 11 secciones + PDF, PR en borrador). Única herramienta General que faltaba del inventario. Pendiente de calificación de Nico. Por restricción de tiempo de esta corrida, no se completaron los otros 2 expedientes del cupo de 3/día de hoy — candidatos para mañana: `rep-notas-preparacion` (fue archivado antes por bloqueo de permisos de QA, revisar si ya se puede retomar) y `rep-instrucciones-figuracion`.
 
@@ -56,5 +67,26 @@ El resto de los 16 vacíos (`dir-decisiones-visionado`, `dir-control-horarios` d
 3. ¿`@anthropic-ai/sdk` está en uso en producción o reservado para una migración futura? Solo se confirmó `@google/genai` en las rutas de IA revisadas (`app/api/asistente`, `app/api/guion/desglose/generar`).
 4. Confirmar el radio de borde estándar de tarjetas/paneles del sistema de diseño real (en el repo de muestreo no hay un token único, se declara por componente).
 5. ¿Qué librería de hoja de cálculo/editor enriquecido prefiere evaluar primero el arquitecto, o se le da total libertad? (sin respuesta asumida todavía).
+
+## Excepción puntual 27/11 — horario y alcance confirmados por Nico
+Ciclo del 27/11 arranca a las 8:30 Madrid (no 7:00) por el reseteo de uso de tokens. Alcance confirmado: fix bug overtime 1AD (no cuenta como herramienta nueva) + terminar citación-equipo si no cierra hoy (tampoco cuenta) + Memoria de RRHH (1ª herramienta nueva) + 2 herramientas nuevas más a elegir por proceso normal. Trigger puntual creado: `trig_01K5GDKb2w55TcW1hb1NQooo`.
+
+## BUG CRÍTICO, YA EN PRODUCCIÓN — MODULOS_BETA_ACTIVOS bloquea departamentos con herramientas ya en main real (27/11/2026)
+`app/constants.ts` en **`main` real** (confirmado con `git show origin/main:app/constants.ts`, no solo en una rama de oficina) tiene `MODULOS_BETA_ACTIVOS = ["Ejecutivo", "Dirección", "Guion", "Producción"]`. El gate `bloqueado = !esModuloBeta && !isAdmin` (encontrado al investigar por qué `rep-notas-preparacion`/`rep-instrucciones-figuracion` caían al Kanban genérico) bloquea TODAS las herramientas de cualquier departamento que no esté en esa lista, para cualquier usuario real no-admin — sin importar si el panel a medida está bien construido.
+
+**Departamentos con herramientas YA con `corte_ejecutado:true` (en producción real) pero FUERA de la lista — inaccesibles hoy para usuarios reales no-admin de esos departamentos:**
+- **Fotografía** (`foto-checklist-descarga`, Corte 20/11)
+- **Arte** (`arte-checklist-tareas`, Corte 20/11)
+- **Reparto** (`rep-diario-personaje` Corte 20/11, `rep-notas-escenas` Corte 21/11)
+- **Making of** (`mo-memoria`, Corte 21/11)
+- **RRHH** (`rrhh-plan-bienestar`, Corte 20/11)
+- **Postproducción** (`post-checklist-mezcla`, Corte 20/11)
+
+Es decir: **6 departamentos completos** tienen cargos reales que, desde que esas herramientas se desplegaron, no pueden verlas ni usarlas — el Corte se ejecutó, el deploy se hizo, pero el gate de beta las esconde igual. No se tocó `main` para corregir esto en esta pasada (regla de Corte: `main` solo se toca con autorización explícita de Nico) — queda como la decisión más urgente que necesita su palabra, porque ya está afectando producción real, no es un bug de una rama en desarrollo.
+
+**Recomendación**: agregar los 6 departamentos (o directamente sacar el gate de beta si ya no tiene sentido mantenerlo — habría que preguntarle a Nico por qué se creó en primer lugar) a `MODULOS_BETA_ACTIVOS` vía un Corte puntual, lo antes posible.
+
+## foto-dit-backup — ENTREGADA (27/11/2026)
+"Backup y verificación de material (checksum)" (DIT, Fotografía) pasó de Vacía a Consolidada: tabla real con checksum de origen, copias verificadas repetibles, log MHL. QA real con Playwright (cuenta `qa.foto-dit3@mailinator.com`, fila real creada y persistencia confirmada tras reload), sin scroll horizontal en 390/820/1440px. Comité independiente aprobado. Dossier/PDF en `oficina/expedientes/2026-11-27_fotografia_dit-backup/`. Recordatorio: no visible para el cargo real hasta que se resuelva el Corte de emergencia de `MODULOS_BETA_ACTIVOS` (bug ya documentado arriba).
 
 **Actualizado 28/11 — bug Jefatura de producción corregido**: QA de la noche 27-28/11 reportó `[Jefatura de producción] Control de transporte sin soporte de tramos con escalas` (severidad media-alta): `origen`/`destino` solo modelaba un trayecto directo, sin forma de encadenar paradas intermedias del mismo recorrido (ej. hotel → aeropuerto → set). Corregido agregando una columna `paradas` de `tipo: "repetible"` (patrón ya usado en 15+ herramientas del repo) a `prod-transporte` en `app/herramientas.ts`, y conectando el componente genérico `EntidadRepetible` dentro de la tarjeta bespoke `TransporteBoard` (`app/hoy/HerramientaPanel.tsx`) — antes esa tarjeta no reusaba ningún renderer genérico de columnas. Verificado en vivo con Playwright (`qa.prod-jefatura2@mailinator.com`): agregar paradas, guardar, recargar y renavegar — persisten correctamente. `tsc --noEmit` y `next build --webpack` limpios.
