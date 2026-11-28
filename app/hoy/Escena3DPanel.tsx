@@ -160,6 +160,10 @@ export default function Escena3DPanel({ departamento }: { departamento: string }
   const [filtroEscena, setFiltroEscena] = useState("");
   const [pulso, setPulso] = useState(false);
   const stageRef = useRef<HTMLDivElement>(null);
+  const ruletaRef = useRef<HTMLDivElement>(null);
+  const cardRefs = useRef<Record<number, HTMLButtonElement | null>>({});
+  const ruletaScrollTimeout = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const centrandoProgramaticamente = useRef(false);
 
   const load = useCallback(async () => {
     const projectId = localStorage.getItem("cinepack-proyecto-id");
@@ -237,6 +241,55 @@ export default function Escena3DPanel({ departamento }: { departamento: string }
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, []);
+
+  // Ruleta de escenas (rebote de Nico, 28/11: "scroll horizontal al iniciar
+  // para ir pasando por las escenas como si fuera una ruleta"). La tarjeta
+  // activa queda centrada (scroll-snap-align:center) y el usuario puede
+  // arrastrar/deslizar con el dedo o el trackpad para pasar de escena sin
+  // tocar nada — el scroll nativo hace el snap, este efecto solo detecta
+  // cuál tarjeta quedó centrada cuando el scroll se asienta y actualiza el
+  // estado real (no es decorativo: cambia la escena de verdad).
+  const centrarEscena = useCallback((numero: number, smooth: boolean) => {
+    const el = cardRefs.current[numero];
+    if (!el) return;
+    centrandoProgramaticamente.current = true;
+    el.scrollIntoView({ behavior: smooth ? "smooth" : "auto", inline: "center", block: "nearest" });
+    window.setTimeout(() => { centrandoProgramaticamente.current = false; }, smooth ? 500 : 50);
+  }, []);
+
+  useEffect(() => {
+    const rail = ruletaRef.current;
+    if (!rail) return;
+    const onScroll = () => {
+      if (centrandoProgramaticamente.current) return;
+      if (ruletaScrollTimeout.current) clearTimeout(ruletaScrollTimeout.current);
+      ruletaScrollTimeout.current = setTimeout(() => {
+        const railRect = rail.getBoundingClientRect();
+        const centroRail = railRect.left + railRect.width / 2;
+        let masCercana: { numero: number; dist: number } | null = null;
+        for (const [numStr, el] of Object.entries(cardRefs.current)) {
+          if (!el) continue;
+          const r = el.getBoundingClientRect();
+          const centroCard = r.left + r.width / 2;
+          const dist = Math.abs(centroCard - centroRail);
+          if (!masCercana || dist < masCercana.dist) masCercana = { numero: Number(numStr), dist };
+        }
+        if (masCercana && masCercana.numero !== numeroEscena) setNumeroEscena(masCercana.numero);
+      }, 110);
+    };
+    rail.addEventListener("scroll", onScroll, { passive: true });
+    return () => {
+      rail.removeEventListener("scroll", onScroll);
+      if (ruletaScrollTimeout.current) clearTimeout(ruletaScrollTimeout.current);
+    };
+  }, [numeroEscena]);
+
+  // Si la escena activa cambió por otra vía (buscador, click directo, carga
+  // inicial), recentrar la ruleta para que siempre refleje la selección real.
+  useEffect(() => {
+    if (numeroEscena === null) return;
+    centrarEscena(numeroEscena, true);
+  }, [numeroEscena, centrarEscena]);
 
   const propuestasEscena = useMemo(() => {
     if (!escena) return [];
@@ -316,26 +369,33 @@ export default function Escena3DPanel({ departamento }: { departamento: string }
             aria-label="Buscar escena"
           />
         </div>
-        <div className="e3d-escena-rail" role="listbox" aria-label="Escenas">
-          {escenasFiltradas.length === 0 ? (
-            <span className="e3d-escena-sin-resultados">Sin escenas que coincidan con &quot;{filtroEscena}&quot;.</span>
-          ) : (
-            escenasFiltradas.map((e) => (
-              <button
-                key={e.id}
-                role="option"
-                aria-selected={e.numero === numeroEscena}
-                className={`e3d-escena-chip ${e.numero === numeroEscena ? "on" : ""}`}
-                onClick={() => setNumeroEscena(e.numero)}
-              >
-                <span className="e3d-escena-chip-n">{e.numero}</span>
-                <span className="e3d-escena-chip-txt">
-                  <b>{e.encabezado}</b>
-                  <small>{e.int_ext ?? ""} · {e.dia_noche ?? ""} · {e.lugar ?? ""}</small>
-                </span>
-              </button>
-            ))
-          )}
+        <div className="e3d-ruleta-wrap">
+          <div className="e3d-ruleta-fade e3d-ruleta-fade-l" aria-hidden />
+          <div className="e3d-ruleta" ref={ruletaRef} role="listbox" aria-label="Ruleta de escenas — deslizá para pasar de escena">
+            {escenasFiltradas.length === 0 ? (
+              <span className="e3d-escena-sin-resultados">Sin escenas que coincidan con &quot;{filtroEscena}&quot;.</span>
+            ) : (
+              escenasFiltradas.map((e) => {
+                const esDia = (e.dia_noche ?? "").toLowerCase().startsWith("d");
+                return (
+                  <button
+                    key={e.id}
+                    ref={(el) => { cardRefs.current[e.numero] = el; }}
+                    role="option"
+                    aria-selected={e.numero === numeroEscena}
+                    className={`e3d-ruleta-card ${e.numero === numeroEscena ? "on" : ""} ${esDia ? "dia" : "noche"}`}
+                    onClick={() => { setNumeroEscena(e.numero); centrarEscena(e.numero, true); }}
+                  >
+                    <span className="e3d-ruleta-n">{e.numero}</span>
+                    <b className="e3d-ruleta-encabezado">{e.encabezado}</b>
+                    <small className="e3d-ruleta-meta">{e.int_ext ?? ""} · {e.dia_noche ?? ""}</small>
+                    <small className="e3d-ruleta-lugar">{e.lugar ?? ""}</small>
+                  </button>
+                );
+              })
+            )}
+          </div>
+          <div className="e3d-ruleta-fade e3d-ruleta-fade-r" aria-hidden />
         </div>
       </div>
 

@@ -116,6 +116,24 @@ Verificado en vivo con Playwright, cuenta `qa.general-callsheet4@mailinator.com`
 ![Escena 52 — Resumen (1440px)](capturas/ronda4/escena52-resumen-1440.png)
 ![Escena 52 — Resumen (390px)](capturas/ronda4/escena52-resumen-390.png)
 
+## 13. Ronda 5 — ruleta horizontal de escenas (rebote de Nico, 28/11/2026)
+Nico rebotó la ronda 4 pidiendo específicamente cómo se **elige** la escena al entrar a la herramienta: *"Quizás podría tener un scroll horizontal al iniciar para ir pasando por las escenas como si fuera una ruleta. Dale con todo."*
+
+El selector plano de chips (fila con click para elegir) se rediseñó como ruleta real:
+- Tarjetas más grandes (220px desktop, 170px mobile), con scroll-snap mandatory y `scroll-snap-align:center` — la tarjeta del medio siempre es la escena activa, con escala/sombra/acento de color (ámbar = día, azul = noche) marcándola frente a las vecinas, que quedan reducidas y atenuadas.
+- **El scroll/arrastre cambia la escena de verdad, no es decorativo**: un listener de scroll detecta qué tarjeta quedó centrada una vez que el gesto se asienta y actualiza el estado real de la herramienta (verificado con cambio real de escena, no solo visual).
+- Funciona con drag táctil (mobile), trackpad y scroll horizontal de mouse — verificado en los 3 anchos.
+- El buscador se mantiene para saltar directo a una escena por número/encabezado/lugar; al usarlo, la ruleta se recentra sola en el resultado.
+
+**Verificación en vivo** (Playwright, cuenta `qa.general-callsheet4@mailinator.com`, 390/820/1440px):
+- 390px (contexto táctil): escena activa cambió de 5 a 52 arrastrando/deslizando la ruleta.
+- 820px y 1440px (trackpad/mouse): escena activa cambió de 5 a 28 con scroll horizontal.
+- Sin scroll horizontal de página en ningún ancho, sin errores de consola.
+
+![Ruleta de escenas — 390px](capturas/ronda5/ruleta-390.png)
+![Ruleta de escenas — 820px](capturas/ronda5/ruleta-820.png)
+![Ruleta de escenas — 1440px](capturas/ronda5/ruleta-1440.png)
+
 ## 11. Fuentes
 - [StudioBinder — tutoriales de posiciones y departamentos](https://www.studiobinder.com/tutorials-positions-and-departments/)
 - [StudioBinder — producción de video](https://studiobinder.com/)
