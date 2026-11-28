@@ -2,6 +2,9 @@
 
 Orden de trabajo. Objetivo: 2 expedientes completos al día; si no alcanzan el nivel exigido, 1 o ninguno (sección 1.4 de las reglas).
 
+## Regresión real en `jv179i`: CSS `.hp-wrap-*` perdido (encontrado 28/11/2026, durante el Corte de `gen-checklist-wrap`)
+El PR #21 (mergeado a `jv179i` el 26/11) agregó ~92 líneas de reglas `.hp-wrap-*` a `app/hoy/dashboard.css` para el componente `WrapBoard`. Al armar el Corte de esta entrega el 28/11, se confirmó que ese bloque CSS **ya no existe en ningún archivo de `jv179i`** — el componente sigue ahí, referenciando esas clases, pero sin estilos (se vería como texto plano sin tarjetas/colores). Causa probable: se perdió en la resolución de un conflicto de un merge posterior que también tocó `dashboard.css` (varios expedientes del 26-28/11 tocaron ese mismo archivo). Se recuperó el bloque exacto del diff original del PR #21 para el Corte a `main`, pero **falta reponerlo también en `jv179i`** — si no, cualquier QA futuro que la reconfirme en la rama de oficina la va a encontrar "rota" otra vez. Pendiente: desarrollador agrega el mismo bloque CSS a `jv179i` (texto disponible en el diff de PR #21 o en el commit `b69eb6b` de `main`).
+
 ## Bugs de alta prioridad — triage QA cobertura extendida 27-28/11/2026 (pendiente de confirmación de Nico para arrancar)
 Informe recibido en rama `oficina-qa/2026-11-27-28-cobertura-extendida` (commit `0dbdca6`, pusheada), 20 de 52 cargos cubiertos (cobertura interrumpida por saturación de recursos del contenedor y límites de uso de cuenta — no por fallo de la app). 3 bugs confirmados con evidencia real; triage de prioridad:
 
