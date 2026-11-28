@@ -50,15 +50,26 @@ import { useRepNotasPreparacion, type FilaPersonaje } from "./useRepNotasPrepara
 
 type Props = { fullName: string; editable: boolean };
 
-const TABS: { id: Tab; label: string; icon: IconName }[] = [
-  { id: "bio", label: "Biografía", icon: "book" },
-  { id: "objetivos", label: "Objetivos por escena", icon: "target" },
-  { id: "relaciones", label: "Relaciones", icon: "users" },
-  { id: "arco", label: "Arco emocional", icon: "heart" },
-  { id: "notas", label: "Notas de ensayo recibidas", icon: "quote" },
+const TABS: { id: Tab; label: string; icon: IconName; acento: string }[] = [
+  { id: "bio", label: "Biografía", icon: "book", acento: "var(--sky)" },
+  { id: "objetivos", label: "Objetivos por escena", icon: "target", acento: "var(--amber)" },
+  { id: "relaciones", label: "Relaciones", icon: "users", acento: "var(--pink)" },
+  { id: "arco", label: "Arco emocional", icon: "heart", acento: "var(--lime)" },
+  { id: "notas", label: "Notas de ensayo recibidas", icon: "quote", acento: "var(--violet)" },
 ];
 
 type Tab = "bio" | "objetivos" | "relaciones" | "arco" | "notas";
+
+// Un campo de biografía por tarjeta, cada uno con su propio acento/ícono —
+// reemplaza la lista plana de texto por una "ficha de personaje" real,
+// pedida explícitamente por Nico (28/11) tras ver solo la previsualización
+// de lista y pedir que la vista de detalle "luzca" al nivel de Escena 3D.
+const BIO_CAMPOS: { key: keyof Pick<Personaje, "biografia" | "rasgos_fisicos" | "voz_habla" | "objeto_personal">; label: string; icon: IconName; acento: string }[] = [
+  { key: "biografia", label: "Biografía / backstory", icon: "book", acento: "var(--sky)" },
+  { key: "rasgos_fisicos", label: "Rasgos físicos y gestuales", icon: "id-card", acento: "var(--violet)" },
+  { key: "voz_habla", label: "Voz y forma de hablar", icon: "sound", acento: "var(--teal)" },
+  { key: "objeto_personal", label: "Objeto personal significativo", icon: "key", acento: "var(--amber)" },
+];
 
 const OBJETIVO_TONO: Record<EstadoObjetivo | "", string> = {
   Logrado: "var(--lime)",
@@ -232,25 +243,43 @@ export default function RepNotasPreparacionPanel({ fullName, editable }: Props) 
         <PrintHeader herramientaNombre="Notas de preparación del personaje" departamento={REP_PREP_DEPARTAMENTO} />
         {guardado && <span className="amsg ok rnp-guardado" role="status">Guardado</span>}
 
-        <div className="rnp-ficha-head">
-          <div className="rnp-ficha-retrato">
-            {d.foto_url ? <img src={d.foto_url} alt={`Retrato de ${d.personaje}`} /> : <RetratoIlustrado nombre={d.personaje} />}
+        <div className="rnp-ficha-hero">
+          <div className="rnp-ficha-head">
+            <div className="rnp-ficha-retrato">
+              {d.foto_url ? <img src={d.foto_url} alt={`Retrato de ${d.personaje}`} /> : <RetratoIlustrado nombre={d.personaje} />}
+            </div>
+            <div className="rnp-ficha-id">
+              {editable ? (
+                <>
+                  <input className="rnp-ficha-actor-in" defaultValue={d.actor} placeholder="Actor/actriz" onBlur={(e) => actualizar(fila, { actor: e.target.value })} />
+                  <input className="rnp-ficha-ocup-in" defaultValue={d.ocupacion} placeholder="Ocupación del personaje" onBlur={(e) => actualizar(fila, { ocupacion: e.target.value })} />
+                  <input className="rnp-ficha-edad-in" defaultValue={d.edad} placeholder="Edad del personaje" onBlur={(e) => actualizar(fila, { edad: e.target.value })} />
+                </>
+              ) : (
+                <>
+                  <span className="rnp-ficha-actor">{d.actor || "Sin actor asignado"}</span>
+                  <span className="rnp-ficha-ocup">{d.ocupacion || "—"}</span>
+                  <span className="rnp-ficha-edad">{d.edad || "—"}</span>
+                </>
+              )}
+            </div>
           </div>
-          <div className="rnp-ficha-id">
-            {editable ? (
-              <>
-                <input className="rnp-ficha-actor-in" defaultValue={d.actor} placeholder="Actor/actriz" onBlur={(e) => actualizar(fila, { actor: e.target.value })} />
-                <input className="rnp-ficha-ocup-in" defaultValue={d.ocupacion} placeholder="Ocupación del personaje" onBlur={(e) => actualizar(fila, { ocupacion: e.target.value })} />
-                <input className="rnp-ficha-edad-in" defaultValue={d.edad} placeholder="Edad del personaje" onBlur={(e) => actualizar(fila, { edad: e.target.value })} />
-              </>
-            ) : (
-              <>
-                <span className="rnp-ficha-actor">{d.actor || "Sin actor asignado"}</span>
-                <span className="rnp-ficha-ocup">{d.ocupacion || "—"}</span>
-                <span className="rnp-ficha-edad">{d.edad || "—"}</span>
-              </>
-            )}
-          </div>
+          {(d.motivacion_central || editable) && (
+            <div className="rnp-ficha-motivacion">
+              <Icon name="target" size={14} className="rnp-ficha-motivacion-icon" />
+              {editable ? (
+                <textarea
+                  rows={2}
+                  className="rnp-ficha-motivacion-in"
+                  defaultValue={d.motivacion_central}
+                  placeholder="Motivación central del personaje — la frase que resume por qué hace lo que hace"
+                  onBlur={(e) => actualizar(fila, { motivacion_central: e.target.value })}
+                />
+              ) : (
+                <p>{d.motivacion_central}</p>
+              )}
+            </div>
+          )}
         </div>
 
         <nav className="rnp-tabs" role="tablist">
@@ -260,14 +289,15 @@ export default function RepNotasPreparacionPanel({ fullName, editable }: Props) 
               role="tab"
               aria-selected={tab === tabDef.id}
               className={`rnp-tab${tab === tabDef.id ? " active" : ""}`}
+              style={{ "--rnp-tab-acc": tabDef.acento } as React.CSSProperties}
               onClick={() => setTab(tabDef.id)}
             >
               <Icon name={tabDef.icon} size={14} />
               <span>{tabDef.label}</span>
-              {tabDef.id === "objetivos" && d.objetivos.length > 0 && <span className="rnp-tab-count">{d.objetivos.length}</span>}
-              {tabDef.id === "relaciones" && d.relaciones.length > 0 && <span className="rnp-tab-count">{d.relaciones.length}</span>}
-              {tabDef.id === "arco" && d.arco.length > 0 && <span className="rnp-tab-count">{d.arco.length}</span>}
-              {tabDef.id === "notas" && d.notas_recibidas.length > 0 && <span className="rnp-tab-count">{d.notas_recibidas.length}</span>}
+              {tabDef.id === "objetivos" && d.objetivos.length > 0 && <span className="rnp-tab-count" style={{ background: tabDef.acento }}>{d.objetivos.length}</span>}
+              {tabDef.id === "relaciones" && d.relaciones.length > 0 && <span className="rnp-tab-count" style={{ background: tabDef.acento }}>{d.relaciones.length}</span>}
+              {tabDef.id === "arco" && d.arco.length > 0 && <span className="rnp-tab-count" style={{ background: tabDef.acento }}>{d.arco.length}</span>}
+              {tabDef.id === "notas" && d.notas_recibidas.length > 0 && <span className="rnp-tab-count" style={{ background: tabDef.acento }}>{d.notas_recibidas.length}</span>}
             </button>
           ))}
         </nav>
@@ -326,58 +356,36 @@ function PersonajeCard({ fila, onAbrir }: { fila: FilaPersonaje; onAbrir: () => 
   );
 }
 
-function Campo({ label, children }: { label: string; children: React.ReactNode }) {
-  return (
-    <label className="rnp-field">
-      <span>{label}</span>
-      {children}
-    </label>
-  );
-}
-
 function TabBiografia({ fila, editable, onCambiar }: { fila: FilaPersonaje; editable: boolean; onCambiar: (c: Partial<Personaje>) => void }) {
   const d = fila.datos;
-  if (!editable) {
-    return (
-      <div className="rnp-bio-ro">
-        <CampoRo label="Biografía / backstory" valor={d.biografia} />
-        <CampoRo label="Rasgos físicos y gestuales" valor={d.rasgos_fisicos} />
-        <CampoRo label="Voz y forma de hablar" valor={d.voz_habla} />
-        <CampoRo label="Objeto personal significativo" valor={d.objeto_personal} />
-        <CampoRo label="Motivación central" valor={d.motivacion_central} />
-      </div>
-    );
-  }
   return (
-    <div className="rnp-bio-form" key={fila.id}>
-      <Campo label="Biografía / backstory">
-        <textarea rows={5} defaultValue={d.biografia} onBlur={(e) => onCambiar({ biografia: e.target.value })} />
-      </Campo>
-      <Campo label="Rasgos físicos y gestuales">
-        <textarea rows={3} defaultValue={d.rasgos_fisicos} onBlur={(e) => onCambiar({ rasgos_fisicos: e.target.value })} />
-      </Campo>
-      <Campo label="Voz y forma de hablar">
-        <textarea rows={3} defaultValue={d.voz_habla} onBlur={(e) => onCambiar({ voz_habla: e.target.value })} />
-      </Campo>
-      <Campo label="Objeto personal significativo">
-        <input defaultValue={d.objeto_personal} onBlur={(e) => onCambiar({ objeto_personal: e.target.value })} />
-      </Campo>
-      <Campo label="Motivación central">
-        <textarea rows={2} defaultValue={d.motivacion_central} onBlur={(e) => onCambiar({ motivacion_central: e.target.value })} />
-      </Campo>
-      <Campo label="URL de la foto retrato">
-        <input defaultValue={d.foto_url} placeholder="Pegar URL de la foto real" onBlur={(e) => onCambiar({ foto_url: e.target.value })} />
-      </Campo>
-    </div>
-  );
-}
-
-function CampoRo({ label, valor }: { label: string; valor: string }) {
-  if (!valor) return null;
-  return (
-    <div className="rnp-field rnp-field-ro">
-      <span>{label}</span>
-      <p>{valor}</p>
+    <div className="rnp-bio-grid">
+      {BIO_CAMPOS.map((campo) => (
+        <div className="rnp-bio-card" key={campo.key} style={{ "--rnp-bio-acc": campo.acento } as React.CSSProperties}>
+          <div className="rnp-bio-card-head">
+            <span className="rnp-bio-card-icon"><Icon name={campo.icon} size={14} /></span>
+            <span className="rnp-bio-card-label">{campo.label}</span>
+          </div>
+          {editable ? (
+            campo.key === "objeto_personal" ? (
+              <input defaultValue={d[campo.key]} onBlur={(e) => onCambiar({ [campo.key]: e.target.value } as Partial<Personaje>)} />
+            ) : (
+              <textarea rows={campo.key === "biografia" ? 5 : 3} defaultValue={d[campo.key]} onBlur={(e) => onCambiar({ [campo.key]: e.target.value } as Partial<Personaje>)} />
+            )
+          ) : (
+            <p>{d[campo.key] || "—"}</p>
+          )}
+        </div>
+      ))}
+      {editable && (
+        <div className="rnp-bio-card rnp-bio-card-foto" style={{ "--rnp-bio-acc": "var(--muted)" } as React.CSSProperties}>
+          <div className="rnp-bio-card-head">
+            <span className="rnp-bio-card-icon"><Icon name="image" size={14} /></span>
+            <span className="rnp-bio-card-label">URL de la foto retrato</span>
+          </div>
+          <input defaultValue={d.foto_url} placeholder="Pegar URL de la foto real" onBlur={(e) => onCambiar({ foto_url: e.target.value })} />
+        </div>
+      )}
     </div>
   );
 }

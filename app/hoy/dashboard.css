@@ -6670,41 +6670,72 @@
 }
 .cp-dash .rnp-card-arco-actual svg{ flex-shrink:0; margin-top:2px; color:var(--violet); }
 
-/* Cabecera de ficha — nivel 2. */
+/* Cabecera de ficha — nivel 2 (hero, regla "herramienta insignia" aplicada
+   tras rebote de Nico 28/11: colores reales, secciones distinguibles). */
+.cp-dash .rnp-ficha-hero{
+  background:linear-gradient(135deg, var(--bg-2) 0%, var(--bg) 100%); border:1px solid var(--line);
+  padding:var(--sp-3) var(--sp-3) 0; display:flex; flex-direction:column; gap:var(--sp-3);
+}
 .cp-dash .rnp-ficha-head{ display:flex; gap:var(--sp-3); align-items:flex-start; }
-.cp-dash .rnp-ficha-retrato{ width:88px; height:110px; flex-shrink:0; border:1px solid var(--line); overflow:hidden; }
+.cp-dash .rnp-ficha-retrato{
+  width:104px; height:130px; flex-shrink:0; border:1px solid var(--line); overflow:hidden;
+  box-shadow:0 8px 20px rgba(0,0,0,0.25);
+}
 .cp-dash .rnp-ficha-retrato img, .cp-dash .rnp-ficha-retrato .rnp-retrato-svg{ width:100%; height:100%; object-fit:cover; display:block; }
-.cp-dash .rnp-ficha-id{ display:flex; flex-direction:column; gap:6px; flex:1; min-width:0; padding-top:4px; }
+.cp-dash .rnp-ficha-id{ display:flex; flex-direction:column; gap:7px; flex:1; min-width:0; padding-top:6px; }
 .cp-dash .rnp-ficha-actor, .cp-dash .rnp-ficha-ocup, .cp-dash .rnp-ficha-edad{ font-size:var(--fs-base); }
-.cp-dash .rnp-ficha-actor{ font-family:'Poppins',sans-serif; font-weight:700; }
+.cp-dash .rnp-ficha-actor{ font-family:'Poppins',sans-serif; font-weight:700; font-size:var(--fs-lg); }
 .cp-dash .rnp-ficha-ocup, .cp-dash .rnp-ficha-edad{ color:var(--muted); }
 .cp-dash .rnp-ficha-actor-in, .cp-dash .rnp-ficha-ocup-in, .cp-dash .rnp-ficha-edad-in{
   background:var(--bg); border:1px solid var(--line); color:var(--text); font-family:inherit; font-size:var(--fs-sm); padding:6px 8px; width:100%;
 }
 .cp-dash .rnp-ficha-actor-in:focus, .cp-dash .rnp-ficha-ocup-in:focus, .cp-dash .rnp-ficha-edad-in:focus{ outline:none; border-color:var(--violet); }
+.cp-dash .rnp-ficha-motivacion{
+  display:flex; align-items:flex-start; gap:var(--sp-2); border-top:1px solid var(--line);
+  padding:var(--sp-3) 0; margin-top:-2px;
+}
+.cp-dash .rnp-ficha-motivacion-icon{ color:var(--amber); flex-shrink:0; margin-top:3px; }
+.cp-dash .rnp-ficha-motivacion p{
+  margin:0; font-family:'Poppins',sans-serif; font-style:italic; font-size:var(--fs-base); color:var(--text); line-height:1.5;
+}
+.cp-dash .rnp-ficha-motivacion-in{
+  flex:1; background:var(--bg); border:1px solid var(--line); color:var(--text); font-family:inherit; font-style:italic;
+  font-size:var(--fs-base); padding:7px 9px; resize:vertical;
+}
+.cp-dash .rnp-ficha-motivacion-in:focus{ outline:none; border-color:var(--amber); }
 
-/* Pestañas internas. */
+/* Pestañas internas — cada una con su propio acento (var(--rnp-tab-acc)). */
 .cp-dash .rnp-tabs{ display:flex; gap:4px; overflow-x:auto; border-bottom:1px solid var(--line); padding-bottom:0; }
 .cp-dash .rnp-tab{
   display:inline-flex; align-items:center; gap:6px; white-space:nowrap; background:none; border:none;
   border-bottom:2px solid transparent; color:var(--muted); font-family:inherit; font-size:var(--fs-sm);
-  padding:var(--sp-2) var(--sp-3); cursor:pointer; flex-shrink:0;
+  padding:var(--sp-2) var(--sp-3); cursor:pointer; flex-shrink:0; transition:color 0.15s ease, border-color 0.15s ease;
 }
 .cp-dash .rnp-tab:hover{ color:var(--text); }
-.cp-dash .rnp-tab.active{ color:var(--violet); border-bottom-color:var(--violet); font-weight:700; }
-.cp-dash .rnp-tab-count{ background:var(--hl2); color:var(--text); font-size:var(--fs-xs); padding:1px 6px; border-radius:10px; }
+.cp-dash .rnp-tab.active{ color:var(--rnp-tab-acc, var(--violet)); border-bottom-color:var(--rnp-tab-acc, var(--violet)); font-weight:700; }
+.cp-dash .rnp-tab-count{ color:var(--bg); font-size:var(--fs-xs); padding:1px 6px; border-radius:10px; font-weight:700; }
 .cp-dash .rnp-tab-body{ display:flex; flex-direction:column; gap:var(--sp-3); }
 
-/* Biografía. */
-.cp-dash .rnp-bio-form, .cp-dash .rnp-bio-ro{ display:flex; flex-direction:column; gap:var(--sp-3); }
-.cp-dash .rnp-field{ display:flex; flex-direction:column; gap:4px; }
-.cp-dash .rnp-field > span{ font-size:var(--fs-xs); text-transform:uppercase; letter-spacing:0.03em; color:var(--muted); font-family:'Poppins',sans-serif; }
-.cp-dash .rnp-field input, .cp-dash .rnp-field textarea{
+/* Biografía — tarjetas con acento por campo (var(--rnp-bio-acc)), ya no una
+   lista de texto plano: pedido explícito de Nico (28/11) de "ver colores,
+   distintas secciones" al entrar al detalle del personaje. */
+.cp-dash .rnp-bio-grid{ display:grid; grid-template-columns:repeat(auto-fit, minmax(240px, 1fr)); gap:var(--sp-3); }
+.cp-dash .rnp-bio-card{
+  background:var(--bg-2); border:1px solid var(--line); border-left:3px solid var(--rnp-bio-acc, var(--line));
+  padding:var(--sp-3); display:flex; flex-direction:column; gap:8px;
+  transition:transform 0.15s ease, box-shadow 0.15s ease;
+}
+.cp-dash .rnp-bio-card:hover{ transform:translateY(-2px); box-shadow:0 6px 16px rgba(0,0,0,0.18); }
+.cp-dash .rnp-bio-card-head{ display:flex; align-items:center; gap:7px; }
+.cp-dash .rnp-bio-card-icon{ color:var(--rnp-bio-acc, var(--muted)); flex-shrink:0; display:flex; }
+.cp-dash .rnp-bio-card-label{ font-size:var(--fs-xs); text-transform:uppercase; letter-spacing:0.03em; color:var(--muted); font-family:'Poppins',sans-serif; font-weight:700; }
+.cp-dash .rnp-bio-card p{ margin:0; font-size:var(--fs-base); line-height:1.6; color:var(--text); }
+.cp-dash .rnp-bio-card input, .cp-dash .rnp-bio-card textarea{
   background:var(--bg); border:1px solid var(--line); color:var(--text); font-family:inherit; font-size:var(--fs-base);
   padding:7px 9px; width:100%; resize:vertical;
 }
-.cp-dash .rnp-field input:focus, .cp-dash .rnp-field textarea:focus{ outline:none; border-color:var(--violet); }
-.cp-dash .rnp-field-ro > p{ margin:0; font-size:var(--fs-base); line-height:1.6; }
+.cp-dash .rnp-bio-card input:focus, .cp-dash .rnp-bio-card textarea:focus{ outline:none; border-color:var(--rnp-bio-acc, var(--violet)); }
+.cp-dash .rnp-bio-card-foto{ grid-column:1 / -1; }
 .cp-dash .rnp-vacio{ color:var(--muted); font-style:italic; font-size:var(--fs-base); }
 
 /* Objetivos por escena. */

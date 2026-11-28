@@ -146,10 +146,54 @@ genérico. Captura real a 1440px:
 
 ![captura 1440px](capturas/1440.png)
 
-Paleta y tipografía via `cp-theme.css`
+**Ronda 2 (28/11/2026) — rebote real de Nico**: "Me gusta mucho que eso
+que me muestras sea la previsualización de las notas de los personajes.
+Pero ahora lo que quiero es que me muestres cómo se vería por dentro;
+cuando presionas y entras en ese personaje. Aquí quiero que superes
+cualquier expectativa tanto en funcionalidad, como en diseño. (...)
+Quiero ver colores, distintas secciones." La ronda anterior solo mostró
+la vista de lista (nivel 1); esta ronda rediseña a fondo la vista de
+**detalle** (nivel 2, al entrar a un personaje):
+
+- **Encabezado "hero"**: retrato con sombra de profundidad real, y la
+  **motivación central** del personaje destacada como cita editorial
+  (tipografía itálica, ícono propio), separada del resto — antes vivía
+  perdida al final de una lista de texto plano.
+- **Pestaña Biografía rediseñada**: de una lista vertical de párrafos sin
+  distinción visual a una **grilla de tarjetas**, una por campo
+  (biografía/backstory, rasgos físicos, voz, objeto personal), cada una
+  con su propio ícono y acento de color (`--sky`/`--violet`/`--teal`/
+  `--amber`) en el borde izquierdo — ahora cada faceta del personaje se
+  reconoce de un vistazo, no se confunde con la siguiente.
+- **Pestañas con acento propio**: cada una de las 5 pestañas (Biografía/
+  Objetivos/Relaciones/Arco/Notas) tiene su propio color real de
+  `cp-theme.css`, visible tanto en el subrayado activo como en el badge
+  de cantidad — refuerza la idea de "secciones distintas" pedida
+  explícitamente.
+
+Capturas reales de la vista de detalle, verificadas interactuando de
+verdad (Playwright, cuenta `qa.rep-protagonista3@mailinator.com`, cargo
+"Reparto principal"):
+
+![detalle — biografía 1440px](capturas/detalle-bio-1440.png)
+![detalle — relaciones 1440px](capturas/detalle-relaciones-1440.png)
+![detalle — arco emocional 1440px](capturas/detalle-arco-1440.png)
+![detalle — biografía 390px](capturas/detalle-bio-390.png)
+![detalle — biografía 820px](capturas/detalle-bio-820.png)
+
+Sin scroll horizontal ni errores de consola confirmados en 390/820/1440px
+(`scrollWidth === clientWidth` verificado programáticamente en los 3
+anchos). Paleta y tipografía via `cp-theme.css`
 (variables `--lime`/`--amber`/`--muted`/`--sky`/`--pink`/`--rose`/
-`--orange`/`--violet`), mismas que el resto de la app — sin colores
-inventados.
+`--orange`/`--violet`/`--teal`), mismas que el resto de la app — sin
+colores inventados.
+
+**Nota para el futuro uso en "Escena 3D"** (pedido explícito de Nico): el
+encabezado hero (retrato + motivación destacada) y las tarjetas de
+biografía por color quedan como el patrón visual de referencia si esta
+herramienta pasa a integrarse como previsualización dentro de una de las
+caras del cubo 3D — mismo lenguaje de tarjetas con acento de color que ya
+usa Escena 3D en sus propias caras de departamento.
 
 ## 9. Especificación técnica
 
