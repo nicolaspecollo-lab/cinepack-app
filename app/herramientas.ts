@@ -3626,7 +3626,27 @@ export const HERRAMIENTAS: Record<string, Record<string, CargoTools>> = {
     },
     "Figuración": {
       departamento: [calendarioCitaciones, vestMaqAsignado],
-      cargo: [{ id: "rep-instrucciones-figuracion", nombre: "Instrucciones de figuración por jornada", tipo: "checklist" }],
+      cargo: [
+        {
+          id: "rep-instrucciones-figuracion", nombre: "Instrucciones de figuración por jornada", tipo: "tabla",
+          hint: "Qué necesita saber cada grupo de figurantes antes de entrar a rodar: punto de encuentro, vestuario, dónde se colocan, qué hacen en la escena y a quién llamar si algo falla.",
+          columnas: [
+            { key: "jornada", label: "Jornada", tipo: "fecha" },
+            { key: "grupo", label: "Grupo de figuración" },
+            { key: "escena", label: "Escena(s)" },
+            { key: "hora_citacion", label: "Hora de citación" },
+            { key: "punto_reunion", label: "Punto de reunión" },
+            { key: "num_figurantes", label: "Nº de figurantes", tipo: "num" },
+            { key: "confirmados", label: "Confirmados", tipo: "num" },
+            { key: "estado", label: "Estado", tipo: "estado", opciones: ["Por preparar", "Enviadas", "Confirmado", "Listo"] },
+            { key: "vestuario", label: "Vestuario/atrezzo requerido", tipo: "largo" },
+            { key: "posicion", label: "Dónde se colocan (marcas de plató)", tipo: "largo" },
+            { key: "movimiento", label: "Qué hacen en la escena", tipo: "largo" },
+            { key: "foto_referencia", label: "Foto de referencia de posición", tipo: "archivo" as const },
+            { key: "notas", label: "Notas", tipo: "largo" },
+          ],
+        },
+      ],
     },
   },
 

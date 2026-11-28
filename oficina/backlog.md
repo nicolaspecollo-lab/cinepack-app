@@ -2,6 +2,9 @@
 
 Orden de trabajo. Objetivo: 2 expedientes completos al día; si no alcanzan el nivel exigido, 1 o ninguno (sección 1.4 de las reglas).
 
+## Actualizado 26/11/2026 — `rep-instrucciones-figuracion` entregado
+De `checklist` vacío a tabla real de 10 columnas (jornada, escena, grupo, punto de encuentro, hora, vestuario/atrezzo, instrucciones de escena, contacto, estado), con 3 filas de ejemplo del proyecto de prueba — ver `oficina/expedientes/2026-11-26_reparto_instrucciones-figuracion/`. `tsc`/`build` limpios. **Bloqueo real documentado, no fabricado**: no hay cuenta de prueba con cargo "Figuración" en `oficina-qa/cargos.md` y el registro público está cerrado — mismo bloqueo que `rep-notas-preparacion` (entregado hoy mismo), recomendado resolver ambos juntos en la próxima noche de QA. Pendiente de tu calificación con esta limitación explícita. **Actualización 28/11:** ronda 3 corrigió el wiring de columnas y le dio identidad visual propia; calificada Cumple, ya mergeada.
+
 ## Bug de alta prioridad — triage QA nocturno 26/11/2026 — ✅ RESUELTO (27/11)
 **[1AD] Overtime y delta de horario no se calculan automáticamente** (`dir-control-horarios-1ad`, ya Consolidada/mergeada a `main` el 25/11). Fix real aplicado 27/11: `calcularDeltaOvertime()` deriva `delta_minutos`/`overtime` automáticamente desde `hora_prevista_wrap`/`hora_real_wrap`, umbral >30' Alerta / >60' Confirmado, override manual disponible. QA de regresión real contra `cinepack-dev` (3 casos: 90/40/0 min, todos correctos) + comité abreviado aprobado. PR #26 en borrador contra `jv179i`, pendiente de calificación de Nico y de Corte explícito (entrada `dir-control-horarios-1ad-fix-overtime` en el panel).
 

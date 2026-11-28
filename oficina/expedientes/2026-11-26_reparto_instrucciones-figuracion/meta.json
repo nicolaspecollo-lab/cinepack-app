@@ -1,0 +1,10 @@
+{
+  "kicker": "Oficina de Desarrollo de App · Ronda 3 — rebote de diseño",
+  "title": "Instrucciones de figuración por jornada",
+  "subtitle": "Figuración (Reparto): detalle expandible por grupo con anillo de progreso, bug real de wiring corregido, mergeado a jv179i.",
+  "badge": "<span class=\"badge badge-warn\">Reenviado a revisión · Ronda 3</span>",
+  "metaItems": [["Fecha", "28 nov 2026"], ["Cargo", "Figuración"], ["Oficina", "Desarrollo"], ["Ronda", "3"]],
+  "logoPath": "/home/user/cinepack-app/app/apple-icon.png",
+  "footerNote": "pendiente de tu revisión",
+  "accent": "#E8A330"
+}
