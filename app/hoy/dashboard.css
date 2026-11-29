@@ -7044,6 +7044,29 @@
 .cp-dash .e3d-chip{ background:var(--bg-2); border:1px solid var(--line); padding:1px 7px; font-size:var(--fs-xs); color:var(--muted); }
 .cp-dash .e3d-chip-alerta{ border-color:#F07A7A; color:#F07A7A; }
 .cp-dash .e3d-vacio{ color:var(--muted); font-size:var(--fs-sm); font-style:italic; }
+.cp-dash .e3d-card-estructurada{ gap:6px; }
+.cp-dash .e3d-card-campo{ display:flex; flex-direction:column; gap:1px; }
+.cp-dash .e3d-card-campo-label{ font-size:10px; color:var(--muted); text-transform:uppercase; letter-spacing:0.03em; }
+.cp-dash .e3d-card-campo-valor{ font-size:var(--fs-sm); color:var(--text); }
+
+/* Storyboard: viñetas tipo cómic con silueta SVG ilustrada (ronda 6, pedido
+   de Nico: "necesito ver, aunque sean imágenes inventadas, cómo se va a
+   previsualizar esa información"). */
+.cp-dash .e3d-sb-filmstrip{ display:grid; grid-template-columns:repeat(auto-fill, minmax(170px, 1fr)); gap:var(--sp-2); }
+.cp-dash .e3d-sb-panel{ background:var(--bg); border:1px solid var(--line); border-top:3px solid var(--cara-acc); display:flex; flex-direction:column; position:relative; }
+.cp-dash .e3d-sb-silueta{ width:100%; display:block; aspect-ratio:16/9; }
+.cp-dash .e3d-sb-numero{ position:absolute; top:4px; left:4px; background:var(--cara-acc); color:var(--bg); font-family:'Poppins',sans-serif; font-weight:800; font-size:11px; padding:1px 6px; }
+.cp-dash .e3d-sb-body{ padding:8px 10px; display:flex; flex-direction:column; gap:6px; }
+.cp-dash .e3d-sb-desc{ font-size:var(--fs-sm); color:var(--text); margin:0; }
+.cp-dash .e3d-sb-luz{ font-size:var(--fs-xs); color:var(--muted); margin:0; }
+
+/* Moodboard de vestuario/maquillaje: swatch de color por personaje + ficha,
+   patrón de tablero de referencias en vez de lista de texto plano. */
+.cp-dash .e3d-mb-grid{ display:grid; grid-template-columns:repeat(auto-fill, minmax(180px, 1fr)); gap:var(--sp-2); }
+.cp-dash .e3d-mb-swatch{ background:var(--bg); border:1px solid var(--line); overflow:hidden; }
+.cp-dash .e3d-mb-color{ height:36px; background:linear-gradient(135deg, var(--cara-acc), var(--hl2)); }
+.cp-dash .e3d-mb-body{ padding:8px 10px; display:flex; flex-direction:column; gap:4px; }
+.cp-dash .e3d-mb-tag{ font-size:10px; color:var(--cara-acc); text-transform:uppercase; letter-spacing:0.03em; font-weight:700; }
 .cp-dash .e3d-resumen h5{ font-family:'Poppins',sans-serif; font-weight:700; margin:0 0 4px; }
 .cp-dash .e3d-resumen-conteo{ font-size:var(--fs-sm); color:var(--text); margin:0 0 var(--sp-2); }
 .cp-dash .e3d-resumen-conteo b{ color:var(--amber); font-family:'Poppins',sans-serif; }

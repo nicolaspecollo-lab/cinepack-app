@@ -127,7 +127,7 @@ type CaraDef = {
   id: string;
   label: string;
   depto: string;
-  kind: "resumen" | "guion" | "fotografia" | "reparto" | "horarios1ad" | "generica";
+  kind: "resumen" | "guion" | "fotografia" | "reparto" | "horarios1ad" | "generica" | "storyboard" | "moodboard";
   herramientaIds?: string[];
 };
 
@@ -135,15 +135,54 @@ const CARAS: CaraDef[] = [
   { id: "resumen", label: "Resumen", depto: "General", kind: "resumen" },
   { id: "guion", label: "Guion", depto: "Guion", kind: "guion" },
   { id: "fotografia", label: "Fotografía", depto: "Fotografía", kind: "fotografia" },
-  { id: "storyboard", label: "Storyboard", depto: "Fotografía", kind: "generica", herramientaIds: ["foto-guion-tecnico"] },
+  { id: "storyboard", label: "Storyboard", depto: "Fotografía", kind: "storyboard", herramientaIds: ["foto-guion-tecnico"] },
   { id: "plan-rodaje", label: "Plan de rodaje", depto: "Producción", kind: "generica", herramientaIds: ["gen-plan-rodaje"] },
   { id: "horarios-1ad", label: "Horarios del día", depto: "Dirección", kind: "horarios1ad", herramientaIds: ["dir-control-horarios-1ad"] },
   { id: "reparto", label: "Reparto", depto: "Reparto", kind: "reparto" },
-  { id: "vestuario", label: "Vestuario / Maquillaje", depto: "Arte", kind: "generica", herramientaIds: ["vest-desglose-escenas", "maq-desglose-escenas"] },
+  { id: "vestuario", label: "Vestuario / Maquillaje", depto: "Arte", kind: "moodboard", herramientaIds: ["vest-desglose-escenas", "maq-desglose-escenas"] },
   { id: "continuidad", label: "Continuidad", depto: "Dirección", kind: "generica", herramientaIds: ["dir-continuidad-foto"] },
   { id: "sonido", label: "Sonido", depto: "Sonido", kind: "generica", herramientaIds: ["son-plan-directo"] },
   { id: "luces", label: "Planta de luces", depto: "Fotografía", kind: "generica", herramientaIds: ["luz-plan-iluminacion"] },
 ];
+
+// Siluetas simples por tipo de plano — no es una foto real, es una
+// composición SVG que le da al storyboard algo que "mirar" en vez de texto
+// plano (pedido explícito de Nico, ronda 6: "necesito ver, aunque sean
+// imágenes inventadas, cómo se va a previsualizar esa información").
+function SiluetaPlano({ tipo, movimiento }: { tipo: string; movimiento: string }) {
+  const t = tipo.toLowerCase();
+  const esPrimerPlano = t.includes("primer") || t.includes("close") || t.includes("detalle");
+  const esGeneral = t.includes("general") || t.includes("gran");
+  const esMedio = t.includes("medio") || t.includes("americano");
+  return (
+    <svg viewBox="0 0 160 90" className="e3d-sb-silueta" aria-hidden="true">
+      <rect x="0" y="0" width="160" height="90" fill="var(--hl1)" />
+      {esGeneral && <rect x="10" y="55" width="140" height="25" fill="var(--hl2)" />}
+      {esPrimerPlano ? (
+        <circle cx="80" cy="45" r="30" fill="var(--cara-acc)" opacity="0.55" />
+      ) : esMedio ? (
+        <rect x="55" y="15" width="50" height="70" rx="18" fill="var(--cara-acc)" opacity="0.55" />
+      ) : (
+        <>
+          <circle cx="60" cy="40" r="10" fill="var(--cara-acc)" opacity="0.55" />
+          <rect x="52" y="50" width="16" height="30" fill="var(--cara-acc)" opacity="0.4" />
+          {esGeneral && (
+            <>
+              <circle cx="100" cy="42" r="8" fill="var(--cara-acc)" opacity="0.4" />
+              <rect x="93" y="50" width="14" height="26" fill="var(--cara-acc)" opacity="0.3" />
+            </>
+          )}
+        </>
+      )}
+      {movimiento.toLowerCase().includes("travelling") && (
+        <path d="M8 10 L20 10 L14 2 M8 10 L14 18" stroke="var(--cara-acc)" strokeWidth="2" fill="none" />
+      )}
+      {movimiento.toLowerCase().includes("panoramica") && (
+        <path d="M140 10 a 10 10 0 0 1 10 10" stroke="var(--cara-acc)" strokeWidth="2" fill="none" />
+      )}
+    </svg>
+  );
+}
 
 const N = CARAS.length;
 const ANGULO = 360 / N;
@@ -614,11 +653,78 @@ function CaraContenido({
     return <p className="e3d-vacio">Sin {cara.label.toLowerCase()} cargado todavía para esta escena.</p>;
   }
 
+  if (cara.kind === "storyboard") {
+    return (
+      <div className="e3d-sb-filmstrip">
+        {filas.map((p, i) => {
+          const d = p.datos;
+          return (
+            <div className="e3d-sb-panel" key={i}>
+              <SiluetaPlano tipo={d.tipo_plano ?? ""} movimiento={d.movimiento ?? ""} />
+              <div className="e3d-sb-numero">#{d.num_plano || i + 1}</div>
+              <div className="e3d-sb-body">
+                <p className="e3d-sb-desc">{d.descripcion_plano || "Sin descripción."}</p>
+                <div className="e3d-card-chips">
+                  <span className="e3d-chip">{d.tipo_plano || "sin encuadre"}</span>
+                  {d.movimiento && <span className="e3d-chip">{d.movimiento}</span>}
+                  {d.estado && <span className="e3d-chip">{d.estado}</span>}
+                </div>
+                {d.iluminacion_clave && <p className="e3d-sb-luz">💡 {d.iluminacion_clave}</p>}
+              </div>
+            </div>
+          );
+        })}
+      </div>
+    );
+  }
+
+  if (cara.kind === "moodboard") {
+    return (
+      <div className="e3d-mb-grid">
+        {filas.map((p, i) => {
+          const d = p.datos;
+          const esMaquillaje = p.herramienta_id === "maq-desglose-escenas";
+          const estadoKey = esMaquillaje ? d.estado : d.aprobado_dir;
+          const desc = esMaquillaje ? d.descripcion_look : d.descripcion_completa;
+          return (
+            <div className="e3d-mb-swatch" key={i}>
+              <div className="e3d-mb-color" />
+              <div className="e3d-mb-body">
+                <b>{d.personaje || "Personaje"}</b>
+                <span className="e3d-mb-tag">{esMaquillaje ? "Maquillaje" : `Look ${d.look_numero || ""}`}</span>
+                <p className="e3d-sb-desc">{desc || "Sin detalle cargado."}</p>
+                {estadoKey && <span className="e3d-chip">{estadoKey}</span>}
+                {esMaquillaje && d.efectos_especiales && d.efectos_especiales !== "Sin efectos" && (
+                  <span className="e3d-chip e3d-chip-alerta">{d.efectos_especiales}</span>
+                )}
+              </div>
+            </div>
+          );
+        })}
+      </div>
+    );
+  }
+
   return (
     <div className="e3d-cards">
-      {filas.map((p, i) => (
-        <div className="e3d-card" key={i}>{resumenPropuesta(p)}</div>
-      ))}
+      {filas.map((p, i) => {
+        const h = HERRAMIENTA_POR_ID[p.herramienta_id];
+        const cols = (h?.columnas ?? []).filter((c) => !CAMPOS_ESCENA.includes(c.key));
+        return (
+          <div className="e3d-card e3d-card-estructurada" key={i}>
+            {cols.slice(0, 5).map((c) => {
+              const v = (p.datos[c.key] ?? "").trim();
+              if (!v) return null;
+              return (
+                <div className="e3d-card-campo" key={c.key}>
+                  <span className="e3d-card-campo-label">{c.label}</span>
+                  <span className="e3d-card-campo-valor">{v}</span>
+                </div>
+              );
+            })}
+          </div>
+        );
+      })}
     </div>
   );
 }
