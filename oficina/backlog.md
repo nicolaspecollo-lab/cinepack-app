@@ -1,5 +1,15 @@
 # Backlog priorizado — Oficina de Agentes CINEPACK
 
+## Comité — PR #35 (condición de carrera motor de filas) RECHAZADO, PR #36 (Arte/EXCLUSIVAS) APROBADO (29/11/2026)
+
+**PR #36 — APROBADO.** Verificado en vivo con `qa.arte-direccion3@mailinator.com`, 3 logins frescos: sin flash vacío, Moodboard/Planos de decorado cambian de vista correctamente. Causa raíz confirmada: gate `MODULOS_BETA_ACTIVOS` sin "Arte" en `jv179i` (no un bug de tab-switching). Listo para merge.
+
+**PR #35 — RECHAZADO, vuelve a desarrollador.** El fix (encolado de escrituras en `guardarFila`, `HerramientaPanel.tsx`) no resuelve ninguno de los 2 escenarios que dice arreglar:
+1. **1AD no usa el motor genérico.** `ControlHorarios1ADPanel.tsx` tiene sus propias llamadas directas a Supabase (líneas ~89-91, ~541-543), separadas de `guardarFila`. Reproducido en la rama del fix: crear setup en Fotografía (Día Jornada 9) + editar Wrap real inmediato → **ningún PATCH se dispara**, campo vacío tras recargar. El bug sigue intacto porque el fix nunca toca el archivo correcto.
+2. **Stripboard (que sí usa `guardarFila`, confirmado por código) tampoco se arregló.** Edición rápida de Locación + Descripción sobre la misma fila (`qa.prod-direccion2@mailinator.com`): Locación persistió, **Descripción se perdió** — mismo síntoma original.
+
+Pendiente para la próxima ronda: (a) aplicar un fix equivalente en `ControlHorarios1ADPanel.tsx` para su propio mecanismo de guardado, (b) investigar por qué el encolado por fila en `guardarFila` no serializa correctamente las 2 escrituras de Stripboard — puede que el `saveTimer`/debounce cancele la primera escritura antes de que la cola la procese, no alcanza con encolar la promesa si el timer previo se cancela.
+
 ## Triage QA nocturno 29/11/2026 (rama `oficina-qa/2026-11-29-noche`, 9 de 51 cargos)
 
 Informe completo en `oficina-qa/bugs/2026-11-29.md` (esa rama, ya pusheada). 5 bugs confirmados + 4 gaps de diseño documentados. Triage y asignación (por regla acotada del 28/11: bug ya confirmado con evidencia real entra directo a desarrollador, sin esperar confirmación previa de Nico — no es herramienta nueva del cupo diario):
