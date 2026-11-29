@@ -12387,7 +12387,12 @@ function PlanFiguracion({
         <div className="pfig-head">
           <div className={`pfig-count ${cantidadTono(f)}`}>
             {edEff
-              ? <input className="pfig-count-input" type="number" defaultValue={val(f, cantKey)} placeholder="0" onBlur={(e) => set(f, cantKey, e.target.value)} />
+              ? <input className="pfig-count-input" type="number" min={1} defaultValue={val(f, cantKey)} placeholder="0" onBlur={(e) => {
+                  const n = parseInt(e.target.value, 10);
+                  const v = Number.isNaN(n) || n < 1 ? "1" : String(n);
+                  if (v !== e.target.value) e.target.value = v;
+                  set(f, cantKey, v);
+                }} />
               : <span className="pfig-count-num">{val(f, cantKey) || "—"}</span>}
             <span className="pfig-count-lbl">{colCantidad?.label ?? lbl(cantKey)}</span>
           </div>
