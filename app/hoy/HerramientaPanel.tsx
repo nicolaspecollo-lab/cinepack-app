@@ -7486,8 +7486,24 @@ function MemoriaRrhhTimeline({
   }
 
   const opcionesEstado = colEstado?.opciones ?? ["Vigente", "En revisión", "Derogada"];
+  // Los conteos de los chips reflejan la búsqueda de texto (para que se vean
+  // "vivos" al escribir), pero no el propio filtro de estado — cada chip debe
+  // poder mostrar cuántas filas tiene ESE estado dentro de la búsqueda actual,
+  // sin que el estado ya seleccionado los reduzca a sí mismo (bug real, QA
+  // 29/11: "Todas · N" quedaba fijo en el total sin filtrar).
+  const filasEnBusqueda = filasEff.filter((f) => {
+    if (!query.trim()) return true;
+    const q = query.trim().toLowerCase();
+    const texto = [
+      f.datos?.[colDecision.key],
+      f.datos?.[colNormativa?.key ?? "normativa"],
+      f.datos?.[colAfectado?.key ?? "cargo_departamento"],
+      f.datos?.[colContexto?.key ?? "contexto"],
+    ].join(" ").toLowerCase();
+    return texto.includes(q);
+  });
   const conteos = opcionesEstado.reduce<Record<string, number>>((acc, op) => {
-    acc[op] = filasEff.filter((f) => (f.datos?.[colEstado?.key ?? "estado"] ?? "") === op).length;
+    acc[op] = filasEnBusqueda.filter((f) => (f.datos?.[colEstado?.key ?? "estado"] ?? "") === op).length;
     return acc;
   }, {});
 
@@ -7547,7 +7563,7 @@ function MemoriaRrhhTimeline({
             className={`hp-mem-filtro-chip${filtroEstado === null ? " on" : ""}`}
             onClick={() => setFiltroEstado(null)}
           >
-            Todas · {filasEff.length}
+            Todas · {filasEnBusqueda.length}
           </button>
           {opcionesEstado.map((op) => (
             <button
