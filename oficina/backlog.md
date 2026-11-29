@@ -1,5 +1,8 @@
 # Backlog priorizado — Oficina de Agentes CINEPACK
 
+## Patrón de proceso: PRs contaminados por worktree reutilizado desde un punto viejo (29/11/2026, 3ra vez)
+El PR #37 (fix de Cantidad negativa en figuración) salió "dirty"/con conflicto al mergear, con 11 archivos y 34 commits para un fix de una línea. Causa: el fork que lo hizo trabajó en un worktree que arrancó desde un commit viejo de `jv179i` (de antes de que se mergearan los fixes de transporte/overtime/1AD de días anteriores), no desde un `git fetch` fresco — el diff final mostraba esos cambios ya mergeados como "nuevos" porque el branch nunca los tuvo. Se resolvió extrayendo a mano el único hunk real nuevo (clamp de Cantidad en `PlanFiguracion`) y aplicándolo limpio sobre `jv179i` actual en un worktree nuevo (PR #39, mergeado). **Mismo patrón ya visto el 28/11 con `gen-checklist-wrap`** (ahí fue un checkout completo de archivo, acá un worktree viejo) — recomendación repetida: antes de crear una rama nueva de fix, `git fetch origin claude/oficina-agentes-cinepack-jv179i` y armar el worktree desde `origin/claude/oficina-agentes-cinepack-jv179i` explícito, nunca reusar un directorio de worktree que pueda tener historia vieja.
+
 ## [2ª Asistencia de dirección] Cantidad acepta negativos — ✅ RESUELTO (29/11)
 Fix en `PlanFiguracion` (`app/hoy/HerramientaPanel.tsx`): el input real de "Cantidad" vive en este componente bespoke, no en la tabla genérica. `min={1}` + clamp explícito en `onBlur`. Verificado en vivo (`qa.dir-2ad2@mailinator.com`): tipear "-5" clampa a "1", persiste tras recargar en sesión nueva. PR #37 contra `jv179i`, pendiente de comité. Queda el gap de diseño (sin alta masiva) como pregunta abierta para Nico, sin cambios.
 
