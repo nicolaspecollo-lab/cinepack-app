@@ -1,5 +1,27 @@
 # Backlog priorizado — Oficina de Agentes CINEPACK
 
+## Triage QA nocturno 29/11/2026 (rama `oficina-qa/2026-11-29-noche`, 9 de 51 cargos)
+
+Informe completo en `oficina-qa/bugs/2026-11-29.md` (esa rama, ya pusheada). 5 bugs confirmados + 4 gaps de diseño documentados. Triage y asignación (por regla acotada del 28/11: bug ya confirmado con evidencia real entra directo a desarrollador, sin esperar confirmación previa de Nico — no es herramienta nueva del cupo diario):
+
+1. **[Arte] EXCLUSIVAS no cambia de herramienta — ALTA, prioridad 1 → directo a desarrollador.** Click en Moodboard/Planos de decorado queda trabado en "Tareas", con eventos de click reales de Playwright. Bloquea toda edición de Dirección de arte (Departamentos es de solo lectura por diseño, así que no hay vía alternativa). Reconfirmado 2x, pero **no** reproducido por DIT ni Financiación y Seguros la misma noche — investigar primero si es intermitente (posible misma causa raíz que el "flash vacío" de Fotografía/RRHH: estado de pestaña activa no sincronizado al navegar) antes de asumir fix puntual. Máxima prioridad por ser bloqueante total de un departamento.
+
+2. **[Motor genérico de filas] Condición de carrera al editar campos justo después de crear fila / en sucesión rápida — media-alta, prioridad 2 → directo a desarrollador, UN solo bug, no dos.** Fusiono los bugs #2 (1AD, Wrap previsto/real en fila recién creada) y #3 (Dirección de producción, Stripboard, 2 campos en sucesión rápida en la misma fila) del informe de QA: mismo patrón "stale response" ya documentado el 25/11 en `HerramientaPanel.tsx` — el fix de esa fecha **no cubre** ni creación+edición inmediata ni edición doble sucesiva. Como ya pasó con Legal (PR #31, falsos positivos/negativos de verificación), investigar la causa real en el motor compartido en vez de parchear cada tabla por separado — este bug toca el componente genérico, no una herramienta puntual, así que el fix correcto probablemente resuelve ambas tablas (y posiblemente otras) a la vez.
+
+3. **[2ª Asistencia de dirección] Listado de figuración — "Cantidad" acepta negativos — media, prioridad 3 → directo a desarrollador.** Validación simple de rango mínimo (≥0) en el campo, reconfirmado 2x. Fix acotado y de bajo riesgo.
+
+4. **[Memoria de RRHH] Contador del header no se actualiza con el filtro + falta "sin resultados" — media, prioridad 4 → directo a desarrollador.** Dos defectos de UI en el mismo componente (`MemoriaRrhhTimeline`): el contador debe recalcularse sobre la lista ya filtrada, y agregar el estado vacío de "sin resultados" cuando el filtro deja 0 filas. Nota: esta es la misma herramienta que Nico pidió forzar con tester (ver entrada del 28/11 más abajo) — ya cumplió ese pedido, y esto es lo que salió.
+
+**Regresión de contenido en Memoria de RRHH (no es bug de código, pero sí regresión real) → agrego a investigador/desarrollador en el mismo ciclo que el punto 4.** Solo queda 1 decisión de ejemplo (dato de prueba de ayer) en vez de los 3 ejemplos normativos reales (Estatuto de los Trabajadores, PRL, Ley 2/2023) que describía el PR original. Esto no es una decisión de diseño nueva — es reponer contenido que ya existía y se perdió, mismo criterio que el CSS `.hp-wrap-*` perdido del 28/11. Entra en el mismo paquete de trabajo que el punto 4, no espera a Nico.
+
+**Gaps de diseño — requieren decisión de producto de Nico, no se asignan todavía:**
+- **[Financiación y Seguros] Pólizas de seguro**: campo "Alcance" sin estructura para vincular una póliza a una escena concreta. Es un cambio de modelo de datos (nueva columna tipada o relación a escenas), no un bug — necesito que Nico confirme el enfoque antes de que arquitecto/desarrollador lo toquen.
+- **[2ª Asistencia de dirección] Listado de figuración sin alta masiva**: UX/feature nueva (import o "agregar N filas"), no bug — prioridad y enfoque a confirmar con Nico.
+- **[Memoria de RRHH] Sin camino de edición visible para el propio cargo** (Dirección de RRHH): Departamentos es de solo lectura por diseño y Exclusivas no lista esta herramienta para ese cargo — mismo patrón del gate ya conocido (`MODULOS_BETA_ACTIVOS`/gating de Exclusivas). Decisión de acceso/navegación, no de código — a confirmar con Nico si se agrega la herramienta a Exclusivas para ese cargo.
+
+**Plan para el próximo ciclo**: los 4 bugs confirmados (puntos 1-4, con la regresión de contenido sumada al punto 4) arrancan directo en desarrollador en la próxima ventana de trabajo, sin esperar a Nico — empezando por el bug de Arte (bloqueante total) y el del motor genérico de filas (afecta ya a 2 tablas). Los 3 gaps de diseño quedan como preguntas abiertas para Nico (ver sección correspondiente más abajo) — no se lanza investigador/arquitecto sobre ellos hasta su respuesta, porque son decisiones de producto, no bugs.
+
+
 Orden de trabajo. Objetivo: 2 expedientes completos al día; si no alcanzan el nivel exigido, 1 o ninguno (sección 1.4 de las reglas).
 
 ## Posible bug nuevo encontrado al generar el PDF del fix de overtime 1AD (28/11/2026, no confirmado todavía)
@@ -73,6 +95,11 @@ Los 16 casos confirmados en `inventario.md` son candidatos. Prioridad sugerida p
 4. **`post-checklist-mezcla`** — Checklist de mezcla y masterización (Sonorización final). Cierra el pipeline técnico de entrega, conecta con "Checklist de entrega final" de Postproducción y con DCP/deliverables técnicos.
 
 El resto de los 16 vacíos (`dir-decisiones-visionado`, `dir-control-horarios` duplicado, `dir-notas-ensayo`, ~~`dir-actas`~~, `prod-tareas-admin`, `arte-checklist-tareas`, `rep-diario-personaje`, `rep-notas-preparacion`, `rep-notas-escenas`, `rep-instrucciones-figuracion`, `mo-memoria`, `gen-checklist-wrap`, `foto-checklist-descarga`) quedan en el backlog sin orden fino todavía — el director-oficina los prioriza día a día según estos mismos criterios (impacto de lanzamiento + integración).
+
+## Preguntas abiertas para Nico (no resueltas aquí, no inventadas) — sumadas 29/11 desde triage QA nocturno
+9. **[Financiación y Seguros] Pólizas de seguro**: ¿cómo prefiere vincular una póliza a una escena específica — campo tipado nuevo (ej. selector de escena/rango) o relación estructurada a la tabla de escenas? Pedido explícito de la personalidad del cargo, sin resolver.
+10. **[2ª Asistencia de dirección] Listado de figuración**: ¿qué mecanismo de alta masiva prefiere para cargar muchos figurantes de una vez (ej. 25 para una escena de asamblea) — pegar lista, importar CSV, o "agregar N filas en blanco"? Pedido explícito de la personalidad del cargo.
+11. **[Memoria de RRHH] Acceso del propio cargo (Dirección de RRHH) a su herramienta**: hoy no tiene camino de edición visible (Departamentos de solo lectura, no listada en Exclusivas para ese cargo). ¿Se agrega a Exclusivas para ese cargo, o es intencional que solo otros cargos la editen?
 
 ## Preguntas abiertas para Nico (no resueltas aquí, no inventadas)
 1. ¿Hay forma de dar a esta sesión acceso de lectura al repo real de CINEPACK para contrastar diseño e inventario? Hoy no está disponible.
