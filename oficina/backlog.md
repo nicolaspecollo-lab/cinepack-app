@@ -1,5 +1,8 @@
 # Backlog priorizado — Oficina de Agentes CINEPACK
 
+## [2ª Asistencia de dirección] Cantidad acepta negativos — ✅ RESUELTO (29/11)
+Fix en `PlanFiguracion` (`app/hoy/HerramientaPanel.tsx`): el input real de "Cantidad" vive en este componente bespoke, no en la tabla genérica. `min={1}` + clamp explícito en `onBlur`. Verificado en vivo (`qa.dir-2ad2@mailinator.com`): tipear "-5" clampa a "1", persiste tras recargar en sesión nueva. PR #37 contra `jv179i`, pendiente de comité. Queda el gap de diseño (sin alta masiva) como pregunta abierta para Nico, sin cambios.
+
 ## Comité — PR #35 (condición de carrera motor de filas) APROBADO, PR #36 (Arte/EXCLUSIVAS) APROBADO (29/11/2026)
 
 **PR #36 — APROBADO.** Verificado en vivo con `qa.arte-direccion3@mailinator.com`, 3 logins frescos: sin flash vacío, Moodboard/Planos de decorado cambian de vista correctamente. Causa raíz confirmada: gate `MODULOS_BETA_ACTIVOS` sin "Arte" en `jv179i` (no un bug de tab-switching). Mergeado.
