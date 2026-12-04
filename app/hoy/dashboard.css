@@ -6715,6 +6715,92 @@
   .cp-dash .hp-mem-nueva{ justify-content:center; }
 }
 
+/* Backup y verificación de material (checksum) — DIT (Fotografía). Rediseño
+   real tras rebote de Nico ("tabla de celdas me genera rechazo"): cada
+   tarjeta muestra de un vistazo si el checksum de cada copia coincide con
+   el origen (chips verde/rojo/ámbar) y el progreso real contra el mínimo
+   3-2-1, con el detalle completo (copias editables + log MHL) plegado
+   detrás de un expandible — nunca una grilla de celdas. */
+.cp-dash .hp-dit-wrap{ padding:var(--sp-3) var(--gutter) var(--sp-4); }
+.cp-dash .hp-dit-grid{ display:flex; flex-direction:column; gap:var(--sp-3); }
+.cp-dash .hp-dit-card{
+  background:var(--bg-2); border:1px solid var(--line); border-left:3px solid var(--line);
+  padding:var(--sp-3); display:flex; flex-direction:column; gap:var(--sp-2);
+  transition:border-color 0.15s ease, box-shadow 0.15s ease;
+}
+.cp-dash .hp-dit-card.tono-ok{ border-left-color:var(--lime); }
+.cp-dash .hp-dit-card.tono-warn{ border-left-color:var(--amber); }
+.cp-dash .hp-dit-card.tono-bad{ border-left-color:var(--rose); box-shadow:0 0 0 1px rgba(var(--rose-rgb, 229,62,62), 0.15); }
+.cp-dash .hp-dit-card.formateada{ opacity:0.75; }
+.cp-dash .hp-dit-head{ display:flex; align-items:center; gap:10px; cursor:pointer; }
+.cp-dash .hp-dit-icono{ flex-shrink:0; display:flex; width:20px; height:20px; color:var(--acc); }
+.cp-dash .hp-dit-icono svg{ width:100%; height:100%; }
+.cp-dash .hp-dit-head-txt{ flex:1; min-width:0; display:flex; flex-direction:column; gap:1px; }
+.cp-dash .hp-dit-soporte{
+  font-family:'Poppins',sans-serif; font-weight:700; font-size:var(--fs-base); color:var(--text);
+  background:none; border:none; padding:0;
+}
+.cp-dash .hp-dit-soporte:focus{ outline:none; }
+.cp-dash .hp-dit-meta{ font-size:var(--fs-xs); color:var(--muted); }
+.cp-dash .hp-dit-badge-formateada{
+  display:inline-flex; align-items:center; gap:4px; font-family:'Poppins',sans-serif; font-weight:700; font-size:10px;
+  text-transform:uppercase; letter-spacing:0.03em; color:var(--bg); background:var(--lime); padding:2px 6px; flex-shrink:0;
+}
+.cp-dash .hp-dit-badge-formateada svg{ width:10px; height:10px; }
+.cp-dash .hp-dit-chevron{ flex-shrink:0; background:none; border:none; color:var(--muted); cursor:pointer; display:flex; }
+.cp-dash .hp-dit-chevron svg{ width:16px; height:16px; }
+.cp-dash .hp-dit-checksum-row{ display:flex; flex-direction:column; gap:var(--sp-2); padding:var(--sp-2); background:var(--hl1); border:1px solid var(--line); }
+.cp-dash .hp-dit-checksum-origen{ display:flex; align-items:center; gap:8px; flex-wrap:wrap; }
+.cp-dash .hp-dit-checksum-label{ display:inline-flex; align-items:center; gap:4px; font-size:10px; color:var(--muted); text-transform:uppercase; letter-spacing:0.03em; flex-shrink:0; }
+.cp-dash .hp-dit-checksum-label svg{ width:12px; height:12px; }
+.cp-dash .hp-dit-checksum-origen code{ font-size:var(--fs-xs); color:var(--text); word-break:break-all; }
+.cp-dash .hp-dit-copias-chips{ display:flex; flex-wrap:wrap; gap:6px; }
+.cp-dash .hp-dit-sin-copias{ font-size:var(--fs-xs); color:var(--muted); font-style:italic; }
+.cp-dash .hp-dit-chip{
+  display:inline-flex; align-items:center; gap:4px; font-size:var(--fs-xs); font-weight:600;
+  padding:3px 8px; border:1px solid var(--line); background:var(--bg);
+}
+.cp-dash .hp-dit-chip svg{ width:11px; height:11px; }
+.cp-dash .hp-dit-chip.estado-ok{ color:var(--lime); border-color:var(--lime); }
+.cp-dash .hp-dit-chip.estado-bad{ color:var(--rose); border-color:var(--rose); }
+.cp-dash .hp-dit-chip.estado-pend{ color:var(--amber); border-color:var(--amber); }
+.cp-dash .hp-dit-321{ display:flex; align-items:center; gap:var(--sp-2); flex-wrap:wrap; }
+.cp-dash .hp-dit-321-bar{ flex:1; min-width:80px; height:8px; background:var(--hl2); }
+.cp-dash .hp-dit-321-fill{ height:100%; background:linear-gradient(90deg, var(--amber), var(--lime)); transition:width 0.3s ease; }
+.cp-dash .hp-dit-321-txt{ font-size:var(--fs-xs); color:var(--muted); white-space:nowrap; }
+.cp-dash .hp-dit-ok-formatear{ display:inline-flex; align-items:center; gap:4px; font-size:var(--fs-xs); font-weight:700; color:var(--lime); }
+.cp-dash .hp-dit-ok-formatear svg{ width:12px; height:12px; }
+.cp-dash .hp-dit-no-formatear{ font-size:var(--fs-xs); color:var(--muted); }
+.cp-dash .hp-dit-detalle{ display:flex; flex-direction:column; gap:var(--sp-2); padding-top:var(--sp-2); border-top:1px dashed var(--line); }
+.cp-dash .hp-dit-escenas{
+  font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,sans-serif; font-size:var(--fs-sm);
+  color:var(--muted); background:var(--hl1); border:1px solid var(--line); padding:6px; resize:vertical;
+}
+.cp-dash .hp-dit-field{ display:flex; flex-direction:column; gap:2px; }
+.cp-dash .hp-dit-field span{ font-size:10px; color:var(--muted); text-transform:uppercase; letter-spacing:0.03em; }
+.cp-dash .hp-dit-field input{
+  font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,sans-serif; font-size:var(--fs-sm);
+  color:var(--text); background:var(--hl1); border:1px solid var(--line); padding:6px;
+}
+.cp-dash .hp-dit-field input:focus{ outline:none; border-color:var(--acc); }
+.cp-dash .hp-dit-copias-detalle{ display:flex; flex-direction:column; gap:6px; }
+.cp-dash .hp-dit-copias-label{ font-size:10px; color:var(--muted); text-transform:uppercase; letter-spacing:0.03em; }
+.cp-dash .hp-dit-copia-row{ display:flex; align-items:center; gap:6px; flex-wrap:wrap; }
+.cp-dash .hp-dit-copia-row input{
+  flex:1; min-width:120px; font-size:var(--fs-sm); color:var(--text); background:var(--hl1); border:1px solid var(--line); padding:6px;
+}
+.cp-dash .hp-dit-copia-row input:focus{ outline:none; border-color:var(--acc); }
+.cp-dash .hp-dit-mhl{ display:flex; flex-direction:column; gap:4px; }
+.cp-dash .hp-dit-mhl-label{ display:inline-flex; align-items:center; gap:4px; font-size:10px; color:var(--muted); text-transform:uppercase; letter-spacing:0.03em; }
+.cp-dash .hp-dit-mhl-label svg{ width:12px; height:12px; }
+.cp-dash .hp-dit-add{
+  display:inline-flex; align-items:center; gap:6px; margin-top:var(--sp-2); font-family:'Poppins',sans-serif; font-size:var(--fs-sm); font-weight:600;
+  color:var(--text); background:var(--bg-2); border:1px solid var(--line); border-left:3px solid var(--acc);
+  padding:7px 12px; cursor:pointer; transition:border-color 0.15s ease, transform 0.1s ease;
+}
+.cp-dash .hp-dit-add svg{ width:14px; height:14px; color:var(--acc); }
+.cp-dash .hp-dit-add:hover{ border-color:var(--acc); transform:translateY(-1px); }
+
 /* ===========================================================================
    NOTAS DE ENSAYO POR ACTOR/PERSONAJE — Dirección de actores
    Acento propio: --coral (ningún otro panel lo usa como acento fijo hoy,
