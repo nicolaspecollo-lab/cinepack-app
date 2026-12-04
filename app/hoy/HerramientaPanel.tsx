@@ -265,7 +265,8 @@ function tablaTieneVistaBespoke(id: string): boolean {
     id === "mo-cal-publicaciones" ||
     id === "mo-memoria" ||
     id === "prod-tareas-admin" ||
-    id === "gen-checklist-wrap"
+    id === "gen-checklist-wrap" ||
+    id === "foto-dit-backup"
   );
 }
 
@@ -1542,6 +1543,19 @@ function HerramientaData({
           filas={filas}
           editable={editable}
           onCrear={(datos) => crearFila(datos ?? {})}
+          onGuardar={guardarFila}
+          onBorrar={borrarFila}
+        />
+      )}
+
+      {herramienta.tipo === "tabla" && herramienta.id === "foto-dit-backup" && (
+        <DitBackupBoard
+          columnas={[...(herramienta.columnas ?? []), ...extraCols]}
+          filas={filas}
+          editable={editable}
+          departamento={departamento}
+          herramientaId={herramienta.id}
+          onCrear={() => crearFila({})}
           onGuardar={guardarFila}
           onBorrar={borrarFila}
         />
@@ -4615,6 +4629,283 @@ const EJ_FIGURACION_INSTR: Ejemplo[] = [
     notas: "Grupo nuevo, primera jornada — hacer ensayo de bloqueo 30 min antes de la hora de rodaje real.",
   },
 ];
+
+// Backup y verificación de material (checksum) — DIT. Rebote real de Nico
+// (28/11): "el aspecto de tabla de celdas me genera rechazo... diseño
+// innovador y revolucionario". Reemplaza la tabla genérica por un panel
+// centrado en lo que un DIT real mira primero: ¿coincide el checksum de
+// cada copia con el origen (sí/no/pendiente), y cuántas copias reales
+// confirmadas tengo contra las 2 mínimas del protocolo 3-2-1 antes de
+// animarme a formatear la tarjeta?
+type DitCopia = { destino?: string; checksum_copia?: string; coincide?: string };
+
+function DitBackupBoard({
+  columnas,
+  filas,
+  editable,
+  departamento,
+  herramientaId,
+  onCrear,
+  onGuardar,
+  onBorrar,
+}: {
+  columnas: Columna[];
+  filas: Fila[];
+  editable: boolean;
+  departamento: string;
+  herramientaId: string;
+  onCrear: () => void;
+  onGuardar: (id: string, datos: Record<string, string>, filaActual?: Fila) => void;
+  onBorrar: (id: string) => void;
+}) {
+  const colSoporte = columnas.find((c) => c.key === "soporte");
+  const colFecha = columnas.find((c) => c.key === "fecha_descarga");
+  const colEscenas = columnas.find((c) => c.key === "escenas");
+  const colTamano = columnas.find((c) => c.key === "tamano_gb");
+  const colChecksumOrigen = columnas.find((c) => c.key === "checksum_origen");
+  const colCopias = columnas.find((c) => c.key === "copias");
+  const colFormateada = columnas.find((c) => c.key === "tarjeta_formateada");
+  const colMhl = columnas.find((c) => c.key === "mhl");
+
+  function set(f: Fila, key: string, v: string) {
+    onGuardar(f.id, { ...f.datos, [key]: v }, f);
+  }
+
+  return (
+    <div className="hp-dit-wrap">
+      <div className="hp-dit-grid">
+        {filas.map((f) => {
+          const copias = parseArr<DitCopia>(f.datos?.[colCopias?.key ?? "copias"]);
+          const okCount = copias.filter((c) => c.coincide === "Sí").length;
+          const badCount = copias.filter((c) => c.coincide === "No").length;
+          const minimoReal = Math.max(2, copias.length);
+          const pct = minimoReal > 0 ? Math.round((okCount / minimoReal) * 100) : 0;
+          const puedeFormatear = okCount >= 2 && badCount === 0;
+          const formateada = f.datos?.[colFormateada?.key ?? "tarjeta_formateada"]?.startsWith("Sí");
+          return (
+            <DitCard
+              key={f.id}
+              f={f}
+              editable={editable}
+              departamento={departamento}
+              herramientaId={herramientaId}
+              colSoporte={colSoporte}
+              colFecha={colFecha}
+              colEscenas={colEscenas}
+              colTamano={colTamano}
+              colChecksumOrigen={colChecksumOrigen}
+              colCopias={colCopias}
+              colMhl={colMhl}
+              copias={copias}
+              okCount={okCount}
+              badCount={badCount}
+              pct={pct}
+              puedeFormatear={puedeFormatear}
+              formateada={!!formateada}
+              onSet={set}
+              onBorrar={onBorrar}
+            />
+          );
+        })}
+      </div>
+
+      {editable && (
+        <button className="hp-dit-add" onClick={onCrear}>
+          <Icon name="plus" /> Agregar tarjeta de backup
+        </button>
+      )}
+
+      {filas.length === 0 && !editable && (
+        <div className="hp-tabla-empty">
+          <span className="hex"></span>
+          <p>Sin backups registrados todavía.</p>
+        </div>
+      )}
+    </div>
+  );
+}
+
+function DitCard({
+  f,
+  editable,
+  departamento,
+  herramientaId,
+  colSoporte,
+  colFecha,
+  colEscenas,
+  colTamano,
+  colChecksumOrigen,
+  colCopias,
+  colMhl,
+  copias,
+  okCount,
+  badCount,
+  pct,
+  puedeFormatear,
+  formateada,
+  onSet,
+  onBorrar,
+}: {
+  f: Fila;
+  editable: boolean;
+  departamento: string;
+  herramientaId: string;
+  colSoporte?: Columna;
+  colFecha?: Columna;
+  colEscenas?: Columna;
+  colTamano?: Columna;
+  colChecksumOrigen?: Columna;
+  colCopias?: Columna;
+  colMhl?: Columna;
+  copias: DitCopia[];
+  okCount: number;
+  badCount: number;
+  pct: number;
+  puedeFormatear: boolean;
+  formateada: boolean;
+  onSet: (f: Fila, key: string, v: string) => void;
+  onBorrar: (id: string) => void;
+}) {
+  const [abierta, setAbierta] = useState(false);
+  const checksumOrigen = f.datos?.[colChecksumOrigen?.key ?? "checksum_origen"] ?? "";
+
+  function setCopias(next: DitCopia[]) {
+    onSet(f, colCopias?.key ?? "copias", JSON.stringify(next));
+  }
+  function addCopia() {
+    setCopias([...copias, { coincide: "Pendiente" }]);
+  }
+  function setCopia(i: number, key: keyof DitCopia, v: string) {
+    setCopias(copias.map((c, idx) => (idx === i ? { ...c, [key]: v } : c)));
+  }
+  function delCopia(i: number) {
+    setCopias(copias.filter((_, idx) => idx !== i));
+  }
+
+  const tono = badCount > 0 ? "bad" : puedeFormatear ? "ok" : "warn";
+
+  return (
+    <div className={`hp-dit-card tono-${tono}${formateada ? " formateada" : ""}`}>
+      <div className="hp-dit-head" onClick={() => setAbierta((v) => !v)}>
+        <span className="hp-dit-icono"><Icon name="cube" /></span>
+        <div className="hp-dit-head-txt">
+          <input
+            className="hp-dit-soporte"
+            defaultValue={f.datos?.[colSoporte?.key ?? "soporte"] ?? ""}
+            placeholder={colSoporte?.label ?? "Soporte"}
+            readOnly={!editable}
+            onClick={(e) => e.stopPropagation()}
+            onBlur={(e) => onSet(f, colSoporte?.key ?? "soporte", e.target.value)}
+          />
+          <span className="hp-dit-meta">
+            {f.datos?.[colFecha?.key ?? "fecha_descarga"] || "sin fecha"} · {f.datos?.[colTamano?.key ?? "tamano_gb"] || "?"} GB
+          </span>
+        </div>
+        {formateada && <span className="hp-dit-badge-formateada"><Icon name="check" /> Formateada</span>}
+        <button className="hp-dit-chevron" title={abierta ? "Colapsar" : "Expandir"}>
+          <Icon name={abierta ? "chevron-up" : "chevron-down"} />
+        </button>
+        {editable && <button className="hp-del" onClick={(e) => { e.stopPropagation(); onBorrar(f.id); }} title="Eliminar">✕</button>}
+      </div>
+
+      <div className="hp-dit-checksum-row">
+        <div className="hp-dit-checksum-origen">
+          <span className="hp-dit-checksum-label"><Icon name="key" /> Origen</span>
+          <code>{checksumOrigen || "— sin checksum —"}</code>
+        </div>
+        <div className="hp-dit-copias-chips">
+          {copias.length === 0 && <span className="hp-dit-sin-copias">Sin copias todavía</span>}
+          {copias.map((c, i) => (
+            <span key={i} className={`hp-dit-chip estado-${c.coincide === "Sí" ? "ok" : c.coincide === "No" ? "bad" : "pend"}`} title={c.destino || "Copia sin destino"}>
+              <Icon name={c.coincide === "Sí" ? "check" : c.coincide === "No" ? "x" : "upload"} />
+              {c.destino || `Copia ${i + 1}`}
+            </span>
+          ))}
+        </div>
+      </div>
+
+      <div className="hp-dit-321">
+        <div className="hp-dit-321-bar"><div className="hp-dit-321-fill" style={{ width: `${Math.min(100, pct)}%` }} /></div>
+        <span className="hp-dit-321-txt">
+          {okCount}/2 copias mínimas verificadas{badCount > 0 ? ` · ${badCount} con mismatch` : ""}
+        </span>
+        {puedeFormatear ? (
+          <span className="hp-dit-ok-formatear"><Icon name="shield" /> Listo para formatear</span>
+        ) : (
+          <span className="hp-dit-no-formatear">No formatear todavía</span>
+        )}
+      </div>
+
+      {abierta && (
+        <div className="hp-dit-detalle">
+          {colEscenas && (
+            <textarea
+              className="hp-dit-escenas"
+              defaultValue={f.datos?.[colEscenas.key] ?? ""}
+              placeholder={colEscenas.label}
+              readOnly={!editable}
+              rows={2}
+              onBlur={(e) => onSet(f, colEscenas.key, e.target.value)}
+            />
+          )}
+          <label className="hp-dit-field">
+            <span>{colChecksumOrigen?.label ?? "Checksum de origen"}</span>
+            <input
+              defaultValue={checksumOrigen}
+              readOnly={!editable}
+              onBlur={(e) => onSet(f, colChecksumOrigen?.key ?? "checksum_origen", e.target.value)}
+            />
+          </label>
+
+          <div className="hp-dit-copias-detalle">
+            <span className="hp-dit-copias-label">Copias verificadas</span>
+            {copias.map((c, i) => (
+              <div className="hp-dit-copia-row" key={i}>
+                <input
+                  placeholder="Destino (disco/LTO/nube)"
+                  defaultValue={c.destino ?? ""}
+                  readOnly={!editable}
+                  onBlur={(e) => setCopia(i, "destino", e.target.value)}
+                />
+                <input
+                  placeholder="Checksum de la copia"
+                  defaultValue={c.checksum_copia ?? ""}
+                  readOnly={!editable}
+                  onBlur={(e) => setCopia(i, "checksum_copia", e.target.value)}
+                />
+                <EstadoSeg
+                  valor={c.coincide ?? ""}
+                  opciones={["Sí", "No", "Pendiente"]}
+                  onPick={(v) => setCopia(i, "coincide", v)}
+                  editable={editable}
+                  chip
+                  color
+                />
+                {editable && <button className="hp-del" onClick={() => delCopia(i)} title="Quitar copia">✕</button>}
+              </div>
+            ))}
+            {editable && <div className="hp-etb-add-line" onClick={addCopia}>+ Agregar copia</div>}
+          </div>
+
+          {colMhl && (
+            <div className="hp-dit-mhl">
+              <span className="hp-dit-mhl-label"><Icon name="file-text" /> {colMhl.label}</span>
+              <ArchivoCell
+                path={f.datos?.[colMhl.key] ?? ""}
+                editable={editable}
+                departamento={departamento}
+                herramientaId={herramientaId}
+                filaId={f.id}
+                colKey={colMhl.key}
+                onSave={(v) => onSet(f, colMhl.key, v)}
+              />
+            </div>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}
 
 function tonoEstadoFiguracion(estado: string): "ok" | "warn" | "bad" | "info" | "neutral" {
   const v = estado.toLowerCase();
