@@ -181,3 +181,6 @@ Es decir: **6 departamentos completos** tienen cargos reales que, desde que esas
 Causa real del falso positivo anterior: mi script de verificación llenaba "el último `<input>` de la lista" por posición del DOM, no por ID de fila capturado de la respuesta real del servidor — con la lista reordenándose entre acciones, eso pudo apuntar a una fila distinta de la que creía estar editando. Mea culpa del verificador, no de la app.
 
 **Veredicto final: PR #31 — APROBADO** tal como está (el fix de `tipo: "fecha"` en `vigencia` del autor original). Los 3 PRs (#30, #31, #32) quedan aprobados por comité y listos para mergear a `claude/oficina-agentes-cinepack-jv179i`.
+
+## Código muerto encontrado — TareasKanbanPanel.tsx (hallazgo del 04/12/2026, sin relación con el Corte de MODULOS_BETA_ACTIVOS)
+`app/hoy/TareasKanbanPanel.tsx` (último commit real: `7c9e22b`, 11/08/2026, anterior a esta oficina) no tiene ninguna referencia en el resto de `main` — verificado con `git grep` sobre el árbol completo: ningún archivo importa `TareasKanbanPanel` ni usa el componente. Candidato a limpieza o a reactivar si hace falta su funcionalidad en algún lado. Pendiente: confirmar con Nico si se borra o si había un plan de uso que se perdió, antes de tocarlo.
