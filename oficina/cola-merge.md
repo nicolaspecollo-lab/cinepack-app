@@ -29,3 +29,10 @@ Expedientes validados por Nico ("Cumple" o "Supera las expectativas"), con su es
 | prod-tareas-admin (Tareas administrativas diarias) | PR #19 | Supera (25/11) | **Mergeado** a jv179i | **Hecho vía Corte** (26/11) — merge `7ff58ae` a main + deploy confirmado por Nico. **En producción real.** |
 
 | gen-checklist-wrap (Checklist de wrap, General) | PR #21 | Cumple (26/11) | **Mergeado** a jv179i (`dadb5e7`) | Pendiente — requiere su Corte explícito. Sin migración (motor genérico `herramienta_filas`). |
+| rep-notas-preparacion (Notas de preparación, Reparto) | — | Cumple | **Mergeado** a jv179i | **Hecho vía Corte** (04/12) — merge `2e21d5c` a main. **Pendiente de confirmación de deploy de Nico.** Sin migración. |
+| rrhh-memoria (Memoria de RRHH) | — | Cumple | **Mergeado** a jv179i (`0e67db5`/`ca8cbd7`) | **Hecho vía Corte** (04/12) — merge PR #41, commit `004a36b` a main. **Pendiente de confirmación de deploy de Nico.** Sin migración. |
+| rep-instrucciones-figuracion (Instrucciones de figuración por jornada) | — | Cumple | **Mergeado** a jv179i (`7a7f7ef`) | **Hecho vía Corte** (04/12) — merge PR #42, commit `4ff41ce` a main (requirió resolver a mano conflictos reales con gen-checklist-wrap/prod-tareas-admin, ambos ya en main, y separar foto-dit-backup del mismo archivo). **Pendiente de confirmación de deploy de Nico.** Sin migración. |
+| foto-dit-backup (Backup y verificación de material, checksum) | — | Cumple | **Mergeado** a jv179i (`cd9f6f6`) | **Hecho vía Corte** (04/12) — merge PR #43, commit `d700a64` a main. **Pendiente de confirmación de deploy de Nico.** Sin migración. |
+| Fix condición de carrera — motor genérico de filas | PR #35 | — | **Mergeado** a jv179i (`53f67ce`) | **Hecho vía Corte** (04/12) — merge PR #44, commit `d755cdf` a main. **Pendiente de confirmación de deploy de Nico.** Sin migración. |
+
+**Nota (04/12):** `dir-control-horarios-1ad` y su fix de overtime/condición de carrera (`339e532`) ya estaban en `main` desde el Corte del 26/11 (ver fila de arriba) — verificado antes de intentar un merge redundante.
