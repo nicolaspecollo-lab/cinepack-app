@@ -36,3 +36,6 @@ Expedientes validados por Nico ("Cumple" o "Supera las expectativas"), con su es
 | Fix condición de carrera — motor genérico de filas | PR #35 | — | **Mergeado** a jv179i (`53f67ce`) | **Hecho vía Corte** (04/12) — merge PR #44, commit `d755cdf` a main. **Pendiente de confirmación de deploy de Nico.** Sin migración. |
 
 **Nota (04/12):** `dir-control-horarios-1ad` y su fix de overtime/condición de carrera (`339e532`) ya estaban en `main` desde el Corte del 26/11 (ver fila de arriba) — verificado antes de intentar un merge redundante.
+
+| dir-control-horarios (Avisos y confirmaciones de citación al equipo) | PR #22/#45 | Cumple (28/11) | **Mergeado** a jv179i | **Hecho vía Corte** (04/12) — Nico confirmó directamente en el chat que había autorizado este Corte y el de abajo, no incluidos en la tanda anterior. PR #45, squash `2c1294d` a main. **Pendiente de confirmación de deploy de Nico.** Sin migración. |
+| Fix: overtime/delta automático (1AD) | PR #26 | Supera (29/11) | **Mergeado** a jv179i | **Ya estaba en `main`** (04/12) — verificado por byte-diff (cherry-pick de `c4d5939` salió vacío): se arrastró en un Corte masivo anterior sin quedar registrado como entrega individual. Deploy a app.cinepack.es confirmado por Nico (commit `f02a94d`). **En producción real**, no requirió merge nuevo. |
