@@ -1,5 +1,13 @@
 # Backlog priorizado — Oficina de Agentes CINEPACK
 
+## Decisiones de Nico (04/12/2026) — registradas para cuando se retome el trabajo, NO ejecutar todavía
+Todo el sistema de agentes sigue bloqueado ("detener todo hasta nuevo aviso", 04/12). Estas respuestas son solo para tenerlas en cuenta cuando se decida retomar — no disparan trabajo ahora.
+
+1. **Financiación y Seguros (campo póliza↔escena)**: Nico quiere **campo estructurado, nunca texto libre**. Diseño cuidado, no un cuadro genérico.
+2. **Figuración**: no es una función de "alta masiva" de registros — es un **rol de usuario** ("figuración") dentro del departamento de Casting. Repensar el expediente/pregunta en esos términos, no como feature de carga masiva.
+3. **Memoria de RRHH — ruta de acceso de edición**: falta crear el **departamento de RRHH como tal**, con su propio rol (agente de RRHH / responsable de RRHH / administración de RRHH). La ruta de edición se resuelve dándole ese departamento y rol, no agregando un permiso suelto sobre la herramienta existente.
+
+
 ## Patrón de proceso: PRs contaminados por worktree reutilizado desde un punto viejo (29/11/2026, 4ta vez, nueva variante)
 Al revisar PR #26 (fix de overtime 1AD, calificado "Supera" por Nico) para mergearlo, se encontró que su contenido real **ya estaba en `jv179i`** (diff vacío contra el head actual) — se había colado sin que nadie lo notara en el squash-merge de PR #28 ("Backup checksum") el 28/11, porque el worktree de PR #28 arrancó de un punto viejo que ya tenía el fix de overtime sin mergear, y el squash se lo llevó de arrastre. PR #26 cerrado sin merge (nada que hacer, ya estaba). **Variante nueva del mismo patrón**: antes contaminaba el PR que se intenta mergear hoy; esta vez contaminó silenciosamente OTRO PR ya mergeado días atrás, sin que el comité ni nadie lo notara hasta ahora. Refuerza la recomendación: todo worktree nuevo debe partir de `git fetch` + `origin/claude/oficina-agentes-cinepack-jv179i` explícito, nunca de un directorio reusado.
 
