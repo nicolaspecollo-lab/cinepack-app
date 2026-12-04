@@ -154,6 +154,8 @@ Es decir: **6 departamentos completos** tienen cargos reales que, desde que esas
 
 **Recomendación**: agregar los 6 departamentos (o directamente sacar el gate de beta si ya no tiene sentido mantenerlo — habría que preguntarle a Nico por qué se creó en primer lugar) a `MODULOS_BETA_ACTIVOS` vía un Corte puntual, lo antes posible.
 
+**RESUELTO (04/12/2026).** Nico encontró este mismo problema en vivo (entró con un proyecto migrado y la app se veía "prácticamente vacía") y autorizó el Corte explícitamente ("Si hazlo ya"). `MODULOS_BETA_ACTIVOS` abierto a los 16 departamentos reales (no solo los 6 ya identificados — el alcance real era mayor: también Casting, Sonido, Sostenibilidad, Marketing, Difusión, Distribución quedaban bloqueados). PR #46, squash merge `ed776f3` a `main`. Sin migración. Pendiente de confirmación de deploy de Nico para cerrar el Corte.
+
 ## Comité de calidad — veredicto real 3 PRs de bugs (28/11/2026)
 
 **PR #30 — Jefatura de locaciones, campo "Organismo"**: APROBADO. Verificación independiente en vivo (login real `qa.prod-locaciones2@mailinator.com`, servidor dedicado): el campo aparece con las 4 opciones correctas (Ayuntamiento/Confederación Hidrográfica/Propietario privado/Otro). `tsc --noEmit` limpio. Diff aislado de 1 línea en `app/herramientas.ts`.
