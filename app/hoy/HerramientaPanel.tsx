@@ -338,6 +338,15 @@ function HerramientaData({
   const [error, setError] = useState<string | null>(null);
   const [saveState, setSaveState] = useState<"idle" | "saving" | "saved">("idle");
   const saveTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  // Serializa las escrituras de red por fila: si dos ediciones (o una creación
+  // seguida de una edición inmediata) disparan guardarFila() sobre la MISMA
+  // fila antes de que la anterior termine, la red puede resolver fuera de
+  // orden y la escritura "vieja" pisa a la "nueva" con datos parciales
+  // (bug real, QA 29/11: 1AD Wrap previsto/real en fila recién creada,
+  // Stripboard 2 campos en sucesión rápida). Encolar por id + releer el
+  // estado más fresco justo antes de enviar asegura que cada request a
+  // Supabase lleve siempre el merge completo más reciente, en orden.
+  const pendingWritesRef = useRef<Record<string, Promise<void>>>({});
   const [historial, setHistorial] = useState<HistEntry[]>([]);
   // Vista activa de una herramienta tipo tabla: el tablero a medida, la tabla
   // con todo el poder (buscar/filtrar/exportar) o la carpeta de archivos.
@@ -459,13 +468,38 @@ function HerramientaData({
     }
     if (saveTimer.current) clearTimeout(saveTimer.current);
     setSaveState("saving");
-    const supabase = createClient();
-    const { error: err } = await supabase
-      .from("herramienta_filas")
-      .update({ datos, registro, editor_nombre: fullName, updated_at })
-      .eq("id", id);
-    if (err) {
-      setError(err.message);
+
+    // Encadenar esta escritura detrás de la anterior sobre la misma fila
+    // (si no hay ninguna pendiente, arranca de inmediato) y, al ejecutarse,
+    // releer el estado más fresco de la fila en vez de usar el `datos`
+    // capturado al llamar guardarFila — así una escritura que se queda
+    // esperando en la cola nunca manda datos parciales/viejos.
+    const previa = pendingWritesRef.current[id] ?? Promise.resolve();
+    let errMsg: string | null = null;
+    const tarea = previa.then(async () => {
+      const freshFila =
+        (metaRef.current?.id === id ? metaRef.current : undefined) ??
+        filasRef.current.find((f) => f.id === id) ??
+        updatedFila;
+      const datosAEnviar = freshFila.datos;
+      const registroAEnviar = freshFila.registro;
+      const supabase = createClient();
+      const { error: err } = await supabase
+        .from("herramienta_filas")
+        .update({ datos: datosAEnviar, registro: registroAEnviar, editor_nombre: fullName, updated_at: new Date().toISOString() })
+        .eq("id", id);
+      if (err) {
+        errMsg = err.message;
+      }
+    });
+    const tareaSilenciosa = tarea.catch(() => {});
+    pendingWritesRef.current[id] = tareaSilenciosa;
+    await tareaSilenciosa;
+    if (pendingWritesRef.current[id] === tareaSilenciosa) {
+      delete pendingWritesRef.current[id];
+    }
+    if (errMsg) {
+      setError(errMsg);
       setSaveState("idle");
       return;
     }
