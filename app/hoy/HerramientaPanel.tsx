@@ -266,7 +266,8 @@ function tablaTieneVistaBespoke(id: string): boolean {
     id === "mo-memoria" ||
     id === "prod-tareas-admin" ||
     id === "gen-checklist-wrap" ||
-    id === "foto-dit-backup"
+    id === "foto-dit-backup" ||
+    id === "rep-instrucciones-figuracion"
   );
 }
 
@@ -1590,6 +1591,19 @@ function HerramientaData({
           departamento={departamento}
           herramientaId={herramienta.id}
           onCrear={() => crearFila({})}
+          onGuardar={guardarFila}
+          onBorrar={borrarFila}
+        />
+      )}
+
+      {herramienta.tipo === "tabla" && herramienta.id === "rep-instrucciones-figuracion" && (
+        <InstruccionesFiguracionBoard
+          columnas={[...(herramienta.columnas ?? []), ...extraCols]}
+          filas={filas}
+          editable={editable}
+          departamento={departamento}
+          herramientaId={herramienta.id}
+          onCrear={(datos) => crearFila(datos ?? {})}
           onGuardar={guardarFila}
           onBorrar={borrarFila}
         />

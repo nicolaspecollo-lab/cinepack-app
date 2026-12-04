@@ -4157,8 +4157,23 @@ export const GENERAL_CONTACTOS_EMERGENCIA: Herramienta = {
 export const GENERAL_CHECKLIST_WRAP: Herramienta = {
   id: "gen-checklist-wrap",
   nombre: "Checklist de cierre de rodaje (wrap)",
-  tipo: "checklist",
+  // tipo "tabla" (no "checklist" genérico): WrapBoard es un panel a medida,
+  // una tarjeta por departamento+jornada con checklist categorizado, no una
+  // sola lista plana de ítems — ver commit "gen-checklist-wrap" en
+  // HerramientaPanel.tsx. Corregido 04/12/2026: el render bespoke nunca se
+  // activaba (el guard es `herramienta.tipo === "tabla"`) con tipo
+  // "checklist", quedaba como código muerto.
+  tipo: "tabla",
   hint: "Puntos que todo el equipo debe confirmar antes de dar por finalizado el rodaje.",
+  columnas: [
+    { key: "departamento", label: "Departamento", tipo: "estado", opciones: ["Dirección", "Producción", "Fotografía", "Arte", "Sonido", "Vestuario/Maquillaje", "Reparto", "Making of"] },
+    { key: "fecha", label: "Fecha", tipo: "fecha" },
+    { key: "items", label: "Ítems de wrap (categorizados)", tipo: "largo" },
+    { key: "incidencias", label: "Incidencias", tipo: "largo" },
+    { key: "material_entregado", label: "Material entregado a Producción", tipo: "largo" },
+    { key: "responsable", label: "Responsable" },
+    { key: "estado", label: "Estado", tipo: "estado", opciones: ["Pendiente", "Set liberado"] },
+  ],
 };
 
 // Unión deduplicada de TODAS las herramientas de departamento del depto.
