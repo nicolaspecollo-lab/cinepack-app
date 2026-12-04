@@ -1,0 +1,10 @@
+{
+  "kicker": "Oficina de Desarrollo de App · Ronda 2 — rediseño tras rebote",
+  "title": "Memoria de RRHH",
+  "subtitle": "Línea de tiempo institucional propia (riel cronológico por año, normativa siempre visible, chips de afectados, contexto plegable, buscador y filtro por estado) — reemplaza el tablero genérico rebotado por Nico.",
+  "badge": "<span class=\"badge badge-warn\">Pendiente de tu revisión</span>",
+  "metaItems": [["Fecha", "28 nov 2026"], ["Departamento", "RRHH"], ["Cargo", "Dirección de RRHH"], ["Oficina", "Desarrollo"]],
+  "logoPath": "/home/user/cinepack-app/app/apple-icon.png",
+  "footerNote": "pendiente de tu aprobación final — ronda 2",
+  "accent": "#8B5CF6"
+}

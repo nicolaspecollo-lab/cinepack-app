@@ -207,6 +207,7 @@ function tablaTieneVistaBespoke(id: string): boolean {
     id === "luz-generador" ||
     id === "arte-timeline-decorados" ||
     id === "maq-efectos-especiales-maq" ||
+    id === "rrhh-memoria" ||
     PLANO_BOARD_IDS.has(id) ||
     PENDIENTES_BOARD_IDS.has(id) ||
     FICHA_EQUIPO_IDS.has(id) ||
@@ -1134,6 +1135,18 @@ function HerramientaData({
           editable={editable}
           departamento={departamento}
           herramientaId={herramienta.id}
+          ejemplos={EJEMPLOS_POR_ID[herramienta.id]}
+          onCrear={(datos) => crearFila(datos ?? {})}
+          onGuardar={guardarFila}
+          onBorrar={borrarFila}
+        />
+      )}
+
+      {herramienta.tipo === "tabla" && herramienta.id === "rrhh-memoria" && (
+        <MemoriaRrhhTimeline
+          columnas={[...(herramienta.columnas ?? []), ...extraCols]}
+          filas={filas}
+          editable={editable}
           ejemplos={EJEMPLOS_POR_ID[herramienta.id]}
           onCrear={(datos) => crearFila(datos ?? {})}
           onGuardar={guardarFila}
@@ -6098,6 +6111,266 @@ const DOC_STATUS_IDS = new Set([
   "bts-plan-contenido",
   "mo-entrevistas",
 ]);
+
+// Memoria de RRHH (Dirección de RRHH): línea de tiempo institucional de
+// decisiones/políticas con trazabilidad normativa real — deliberadamente
+// distinta del patrón de tablero agrupado (DocStatusBoard) que ya usan
+// otras herramientas de "documento con estado". Cada decisión queda en un
+// riel cronológico con su normativa de respaldo siempre visible (no un
+// campo de texto más), a quién afecta como chip, y el contexto plegado
+// hasta que se abre — el objetivo es que se lea como el libro de actas
+// real de RRHH, no como una tabla con otro nombre.
+const MEMORIA_ESTADO_TONO: Record<string, "ok" | "warn" | "bad"> = {
+  "Vigente": "ok",
+  "En revisión": "warn",
+  "Derogada": "bad",
+};
+const MEMORIA_ESTADO_ICONO: Record<string, IconName> = {
+  "Vigente": "shield",
+  "En revisión": "clock",
+  "Derogada": "x",
+};
+
+function MemoriaRrhhTimeline({
+  columnas,
+  filas,
+  editable: editableProp,
+  ejemplos,
+  onCrear,
+  onGuardar,
+  onBorrar,
+}: {
+  columnas: Columna[];
+  filas: Fila[];
+  editable: boolean;
+  ejemplos?: Ejemplo[];
+  onCrear: (datos?: Record<string, string>) => void;
+  onGuardar: (id: string, datos: Record<string, string>, filaActual?: Fila) => void;
+  onBorrar: (id: string) => void;
+}) {
+  const hayFilas = filas.length > 0;
+  const filasEff = hayFilas ? filas : ghostFilas(ejemplos ?? []);
+  const editable = editableProp && hayFilas;
+
+  const colDecision = columnas.find((c) => c.key === "decision") ?? columnas[0];
+  const colFecha = columnas.find((c) => c.key === "fecha_decision");
+  const colNormativa = columnas.find((c) => c.key === "normativa");
+  const colAfectado = columnas.find((c) => c.key === "cargo_departamento");
+  const colContexto = columnas.find((c) => c.key === "contexto");
+  const colEstado = columnas.find((c) => c.key === "estado");
+
+  const [query, setQuery] = useState("");
+  const [filtroEstado, setFiltroEstado] = useState<string | null>(null);
+  const [abiertas, setAbiertas] = useState<Record<string, boolean>>({});
+
+  function set(f: Fila, key: string, v: string) {
+    onGuardar(f.id, { ...f.datos, [key]: v }, f);
+  }
+  function toggleAbierta(id: string) {
+    setAbiertas((prev) => ({ ...prev, [id]: !prev[id] }));
+  }
+
+  const opcionesEstado = colEstado?.opciones ?? ["Vigente", "En revisión", "Derogada"];
+  const conteos = opcionesEstado.reduce<Record<string, number>>((acc, op) => {
+    acc[op] = filasEff.filter((f) => (f.datos?.[colEstado?.key ?? "estado"] ?? "") === op).length;
+    return acc;
+  }, {});
+
+  const ordenadas = [...filasEff].sort((a, b) => {
+    const fa = a.datos?.[colFecha?.key ?? "fecha_decision"] ?? "";
+    const fb = b.datos?.[colFecha?.key ?? "fecha_decision"] ?? "";
+    return fb.localeCompare(fa);
+  });
+
+  const visibles = ordenadas.filter((f) => {
+    if (filtroEstado && (f.datos?.[colEstado?.key ?? "estado"] ?? "") !== filtroEstado) return false;
+    if (!query.trim()) return true;
+    const q = query.trim().toLowerCase();
+    const texto = [
+      f.datos?.[colDecision.key],
+      f.datos?.[colNormativa?.key ?? "normativa"],
+      f.datos?.[colAfectado?.key ?? "cargo_departamento"],
+      f.datos?.[colContexto?.key ?? "contexto"],
+    ].join(" ").toLowerCase();
+    return texto.includes(q);
+  });
+
+  function agregarDecision() {
+    const hoy = new Date().toISOString().slice(0, 10);
+    onCrear({
+      [colDecision.key]: "",
+      [colFecha?.key ?? "fecha_decision"]: hoy,
+      [colEstado?.key ?? "estado"]: "Vigente",
+    });
+  }
+
+  // Agrupa por año para los separadores del riel — la "memoria" se lee como
+  // un libro de actas, no como filas sueltas sin orden temporal visible.
+  const grupos: { anio: string; items: Fila[] }[] = [];
+  for (const f of visibles) {
+    const fecha = f.datos?.[colFecha?.key ?? "fecha_decision"] ?? "";
+    const anio = fecha ? fecha.slice(0, 4) : "Sin fecha";
+    const ultimo = grupos[grupos.length - 1];
+    if (ultimo && ultimo.anio === anio) ultimo.items.push(f);
+    else grupos.push({ anio, items: [f] });
+  }
+
+  return (
+    <div className="hp-mem-wrap">
+      {!hayFilas && editableProp && (ejemplos?.length ?? 0) > 0 && <AdoptarEjemplos ejemplos={ejemplos!} onCrear={onCrear} />}
+      <div className="hp-mem-toolbar">
+        <label className="hp-mem-search">
+          <Icon name="search" size={14} />
+          <input
+            placeholder="Buscar decisión, normativa, afectado…"
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+          />
+        </label>
+        <div className="hp-mem-filtros">
+          <button
+            className={`hp-mem-filtro-chip${filtroEstado === null ? " on" : ""}`}
+            onClick={() => setFiltroEstado(null)}
+          >
+            Todas · {filasEff.length}
+          </button>
+          {opcionesEstado.map((op) => (
+            <button
+              key={op}
+              className={`hp-mem-filtro-chip tono-${MEMORIA_ESTADO_TONO[op] ?? "neutral"}${filtroEstado === op ? " on" : ""}`}
+              onClick={() => setFiltroEstado((prev) => (prev === op ? null : op))}
+            >
+              <Icon name={MEMORIA_ESTADO_ICONO[op] ?? "checklist"} size={12} /> {op} · {conteos[op] ?? 0}
+            </button>
+          ))}
+        </div>
+        {editable && (
+          <button className="hp-mem-nueva" onClick={agregarDecision}>
+            <Icon name="plus" size={14} /> Nueva decisión
+          </button>
+        )}
+      </div>
+
+      {visibles.length === 0 && (
+        <div className="hp-tabla-empty">
+          <span className="hex"></span>
+          <p>{query || filtroEstado ? "Ninguna decisión coincide con el filtro." : "Sin decisiones registradas todavía."}</p>
+        </div>
+      )}
+
+      <div className="hp-mem-rail">
+        {grupos.map((grupo) => (
+          <div className="hp-mem-grupo" key={grupo.anio}>
+            <div className="hp-mem-anio">
+              <span className="hp-mem-anio-linea" />
+              <span className="hp-mem-anio-txt">{grupo.anio}</span>
+              <span className="hp-mem-anio-linea" />
+            </div>
+            {grupo.items.map((f) => {
+              const estado = f.datos?.[colEstado?.key ?? "estado"] ?? "";
+              const tono = MEMORIA_ESTADO_TONO[estado] ?? "neutral";
+              const abierta = abiertas[f.id] ?? false;
+              const afectados = (f.datos?.[colAfectado?.key ?? "cargo_departamento"] ?? "")
+                .split(/[\/,]/)
+                .map((s) => s.trim())
+                .filter(Boolean);
+              return (
+                <div className={`hp-mem-item tono-${tono}`} key={f.id}>
+                  <div className="hp-mem-dot" title={estado}>
+                    <Icon name={MEMORIA_ESTADO_ICONO[estado] ?? "checklist"} size={12} />
+                  </div>
+                  <div className="hp-mem-card">
+                    <div className="hp-mem-card-head">
+                      {colFecha && (
+                        <input
+                          className="hp-mem-fecha"
+                          type="date"
+                          defaultValue={f.datos?.[colFecha.key] ?? ""}
+                          readOnly={!editable}
+                          onBlur={(e) => set(f, colFecha.key, e.target.value)}
+                        />
+                      )}
+                      {colEstado && (
+                        <EstadoSeg
+                          valor={estado}
+                          opciones={opcionesEstado}
+                          onPick={(v) => set(f, colEstado.key, v)}
+                          editable={editable}
+                          color
+                        />
+                      )}
+                      {editable && <button className="hp-del" onClick={() => onBorrar(f.id)} title="Eliminar">✕</button>}
+                    </div>
+                    <input
+                      className="hp-mem-titulo"
+                      defaultValue={f.datos?.[colDecision.key] ?? ""}
+                      placeholder={colDecision.label}
+                      readOnly={!editable}
+                      onBlur={(e) => set(f, colDecision.key, e.target.value)}
+                    />
+                    <div className="hp-mem-meta-row">
+                      {colNormativa && (
+                        <span className="hp-mem-normativa" title="Normativa referenciada">
+                          <Icon name="book" size={13} />
+                          <input
+                            defaultValue={f.datos?.[colNormativa.key] ?? ""}
+                            placeholder={colNormativa.label}
+                            readOnly={!editable}
+                            onBlur={(e) => set(f, colNormativa.key, e.target.value)}
+                          />
+                        </span>
+                      )}
+                    </div>
+                    {colAfectado && (
+                      <div className="hp-mem-afectados-block">
+                        <div className="hp-mem-afectados">
+                          {afectados.length > 0 ? (
+                            afectados.map((a, i) => (
+                              <span className="hp-mem-chip" key={i}><Icon name="users" size={11} /> {a}</span>
+                            ))
+                          ) : (
+                            <span className="hp-mem-chip hp-mem-chip-empty">Sin afectados especificados</span>
+                          )}
+                        </div>
+                        {editable && (
+                          <input
+                            className="hp-mem-afectados-edit"
+                            defaultValue={f.datos?.[colAfectado.key] ?? ""}
+                            placeholder="Editar cargo/departamento afectado (separar con / o ,)"
+                            readOnly={!editable}
+                            onBlur={(e) => set(f, colAfectado.key, e.target.value)}
+                          />
+                        )}
+                      </div>
+                    )}
+                    {colContexto && (
+                      <>
+                        <button className="hp-mem-expandir" onClick={() => toggleAbierta(f.id)}>
+                          <Icon name={abierta ? "chevron-up" : "chevron-down"} size={13} />
+                          {abierta ? "Ocultar contexto" : "Ver contexto y justificación"}
+                        </button>
+                        {abierta && (
+                          <textarea
+                            className="hp-mem-contexto"
+                            defaultValue={f.datos?.[colContexto.key] ?? ""}
+                            placeholder={colContexto.label}
+                            readOnly={!editable}
+                            onBlur={(e) => set(f, colContexto.key, e.target.value)}
+                            rows={3}
+                          />
+                        )}
+                      </>
+                    )}
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
 
 export function DocStatusBoard({
   columnas,
@@ -11307,6 +11580,32 @@ export const EJEMPLOS_POR_ID: Record<string, Ejemplo[]> = {
   "rrhh-incidencias": [
     { fecha: "2026-07-15", tipo: "Seguridad", desc: "Suelo resbaladizo en el muelle durante el rodaje.", estado: "En gestión" },
     { fecha: "2026-07-12", tipo: "Laboral", desc: "Reclamación de horas extra del día 10.", estado: "Resuelta" },
+  ],
+  "rrhh-memoria": [
+    {
+      decision: "Turnos de la figurante menor (12 años) limitados a horario escolar",
+      fecha_decision: "2026-11-10",
+      normativa: "Estatuto de los Trabajadores (RDL 2/2015), art. 6 y 34 — trabajo de menores",
+      cargo_departamento: "Reparto (figuración) / Producción",
+      contexto: "Autorización de trabajo de la menor exige compatibilizar el rodaje con el calendario escolar; se acordó con la familia y el centro educativo un bloque fijo de rodaje de 10:00 a 15:00.",
+      estado: "Vigente",
+    },
+    {
+      decision: "Protocolo de calor extremo en exteriores (>35°C)",
+      fecha_decision: "2026-07-18",
+      normativa: "Ley 31/1995 de Prevención de Riesgos Laborales, art. 14-15",
+      cargo_departamento: "Todo el equipo de rodaje en exteriores",
+      contexto: "Tras 2 incidencias de insolación leve en el rodaje del embalse, se instauró pausa obligatoria de 15 min/hora entre las 13:00 y 17:00 y punto de hidratación fijo por departamento.",
+      estado: "Vigente",
+    },
+    {
+      decision: "Revisión del canal de incidencias anónimo",
+      fecha_decision: "2026-06-02",
+      normativa: "Ley 2/2023 de protección a los informantes",
+      cargo_departamento: "Dirección de RRHH",
+      contexto: "Propuesta de habilitar un canal anónimo adicional al actual — en evaluación junto con Legal antes de implementarlo.",
+      estado: "En revisión",
+    },
   ],
   // --- Sostenibilidad ---
   "sost-huella": [
