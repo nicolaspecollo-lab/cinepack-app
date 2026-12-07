@@ -324,14 +324,17 @@ export default function DepartmentDashboard({
             {tNav("pulso")}{pulsoPendientes > 0 && <span className="wtab-badge">{pulsoPendientes}</span>}
           </button>
           <button className={`wtab ${tab === "generales" ? "active" : ""}`} onClick={() => setTab("generales")}>
-            {tNav("generales")}<span className="wtab-count">{generalesCount}</span>
-            {generalesPendientes > 0 && <span className="wtab-badge">{generalesPendientes}</span>}
+            {tNav("generales")}
+            {tab === "generales" && <span className="wtab-badge">{generalesCount}</span>}
+            {tab !== "generales" && generalesPendientes > 0 && <span className="wtab-badge">{generalesPendientes}</span>}
           </button>
           <button className={`wtab ${tab === "departamento" ? "active" : ""}`} onClick={() => setTab("departamento")}>
-            {tNav("departamentos")}<span className="wtab-count">{departamentoCount}</span>
+            {tNav("departamentos")}
+            {tab === "departamento" && <span className="wtab-badge">{departamentoCount}</span>}
           </button>
           <button className={`wtab ${tab === "exclusivas" ? "active" : ""}`} onClick={() => setTab("exclusivas")}>
-            {tNav("exclusivas")}<span className="wtab-count">{exclusivasCount}</span>
+            {tNav("exclusivas")}
+            {tab === "exclusivas" && <span className="wtab-badge">{exclusivasCount}</span>}
           </button>
           <button className={`wtab ${tab === "archivos" ? "active" : ""}`} onClick={() => setTab("archivos")}>{tNav("archivo")}</button>
           {puedeControl && (

@@ -79,10 +79,6 @@
   display:inline-flex; align-items:center; justify-content:center; min-width:16px; height:16px; padding:0 4px;
   border-radius:0; background:var(--acc); color:#101010; font-size:9px; font-weight:800; line-height:1;
 }
-/* Cuántas herramientas tiene la pestaña (no "pendientes"/urgente como
-   .wtab-badge, que es informativo nomás) — pedido de Nico. */
-.cp-dash .wtab-count{ font-size:9.5px; color:var(--muted); opacity:.65; margin-left:5px; font-weight:600; }
-.cp-dash .wtab.active .wtab-count{ color:var(--acc); opacity:.85; }
 
 /* Etiqueta de departamento (no clickeable) */
 .cp-dash .cp-wdept-label{
@@ -7603,7 +7599,11 @@
    cortaba a la mitad. Acotado al picker, el .hcard clásico del resto de
    la app no se toca. */
 .cp-dash .tp-card .hcard-head{ align-items:flex-start; }
-.cp-dash .tp-card .hcard-title{ flex:1; min-width:0; white-space:normal; word-break:break-word; }
+.cp-dash .tp-card .hcard-title{
+  flex:1; min-width:0; white-space:normal; word-break:break-word;
+  font-family:'JetBrains Mono', ui-monospace, 'SF Mono', Menlo, monospace;
+  font-weight:700; text-transform:uppercase; letter-spacing:.04em; color:var(--text);
+}
 /* El isotipo de fijar vive arriba a la derecha (top:9px;right:9px;24px),
    mismo lugar que el badge "Próximamente" del Hcard real — reservamos ese
    hueco en el padding del body para que un título largo, ya envolviendo
@@ -7638,6 +7638,9 @@
    que sigue pintando encima en hcard-body, z-index:2). */
 .cp-dash .tp-card .hcard::after{
   content:""; position:absolute; inset:0; z-index:1; pointer-events:none;
-  background:radial-gradient(circle at 100% 100%, var(--acc) 0%, transparent 60%);
-  opacity:.4;
+  /* Opaco de verdad justo en la esquina (0% y 15% al 100%, sin bajarle la
+     opacidad general del layer como antes — eso lavaba el color entero,
+     no solo el final del difuminado) y recién después empieza a apagarse
+     hacia el centro. */
+  background:radial-gradient(circle at 100% 100%, var(--acc) 0%, var(--acc) 15%, transparent 65%);
 }
