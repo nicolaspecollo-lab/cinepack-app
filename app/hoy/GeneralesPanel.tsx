@@ -121,6 +121,13 @@ const SUBS: SubDef[] = [
   { id: "documentos",     label: "Documentos",           desc: "Hojas y documentos en blanco compartidos con todo el proyecto.", editores: null,                                                      visores: "todos" },
 ];
 
+// Cuántas herramientas tiene Generales para un departamento — lo usa
+// DepartmentDashboard.tsx para mostrar el número al lado de la pestaña
+// "Generales" (pedido de Nico), sin duplicar el filtro por cond().
+export function contarHerramientasGenerales(departamento: string): number {
+  return SUBS.filter((s) => !s.cond || s.cond(departamento)).length;
+}
+
 export default function GeneralesPanel({
   departamento,
   cargo,

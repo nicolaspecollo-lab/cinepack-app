@@ -79,6 +79,10 @@
   display:inline-flex; align-items:center; justify-content:center; min-width:16px; height:16px; padding:0 4px;
   border-radius:0; background:var(--acc); color:#101010; font-size:9px; font-weight:800; line-height:1;
 }
+/* Cuántas herramientas tiene la pestaña (no "pendientes"/urgente como
+   .wtab-badge, que es informativo nomás) — pedido de Nico. */
+.cp-dash .wtab-count{ font-size:9.5px; color:var(--muted); opacity:.65; margin-left:5px; font-weight:600; }
+.cp-dash .wtab.active .wtab-count{ color:var(--acc); opacity:.85; }
 
 /* Etiqueta de departamento (no clickeable) */
 .cp-dash .cp-wdept-label{
@@ -7627,3 +7631,13 @@
 .cp-dash .tp-card .hcard{ box-shadow:4px 6px 16px rgba(0,0,0,.22); transition:box-shadow .15s ease, border-color .15s, transform .1s; }
 .cp-dash .tp-card .hcard:hover{ box-shadow:5px 9px 22px rgba(0,0,0,.28); }
 .cp-dash .tp-card .hcard-hexbg{ opacity:0.32; }
+
+/* Prueba pedida por Nico: el color del departamento ocupando la esquina
+   inferior derecha, difuminado hacia el centro (radial, no un triángulo de
+   borde duro — así queda realmente "difuminado" y nunca tapa el título,
+   que sigue pintando encima en hcard-body, z-index:2). */
+.cp-dash .tp-card .hcard::after{
+  content:""; position:absolute; inset:0; z-index:1; pointer-events:none;
+  background:radial-gradient(circle at 100% 100%, var(--acc) 0%, transparent 60%);
+  opacity:.4;
+}
