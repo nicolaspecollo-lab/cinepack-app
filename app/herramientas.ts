@@ -1804,6 +1804,18 @@ const fotoLookBook: Herramienta = {
   ],
 };
 
+const fotoStoryboard: Herramienta = {
+  id: "foto-storyboard",
+  nombre: "Storyboard",
+  tipo: "galeria",
+  hint: "Tablero visual de planos por acto: imagen de referencia, encuadre, lente, movimiento, duración, personajes, diálogo y música de cada plano.",
+  columnas: [
+    { key: "acto", label: "Acto" },
+    { key: "escena", label: "Escena" },
+    { key: "accion", label: "Acción", tipo: "largo" },
+  ],
+};
+
 const fotoGuionTecnico: Herramienta = {
   id: "foto-guion-tecnico",
   nombre: "Guión técnico (storyboard en tabla)",
@@ -3079,6 +3091,7 @@ export const HERRAMIENTAS: Record<string, Record<string, CargoTools>> = {
         fotoInventarioCamara,
         fotoLookBook,
         fotoGuionTecnico,
+        fotoStoryboard,
         ACCESOS,
       ],
     },
