@@ -45,6 +45,18 @@ const ICONO_POR_SUB: Record<Sub, PickerItem["icon"]> = {
   accesos: "key", pipeline: "briefcase", contactos: "phone", wrap: "checklist",
   agenda: "clock", documentos: "folder",
 };
+// Color real del departamento dueño (mismos tokens oficiales de
+// app/constants.ts: Dirección=lime, Guion=yellow, Producción=cyan,
+// RRHH=sky), le da vida a Generales — pedido de Nico sobre el mockup que
+// ya había aprobado. "Otro" no fuerza color: hereda el --acc ambiente del
+// departamento desde el que se está mirando.
+const ACCENT_POR_CATEGORIA: Record<string, string | undefined> = {
+  guion: "var(--yellow)",
+  direccion: "var(--lime)",
+  produccion: "var(--cyan)",
+  rrhh: "var(--sky)",
+  otro: undefined,
+};
 
 // Las Herramientas Generales del mapa de trabajo, contenidas en una sola pestaña
 // que despliega sub-pestañas. Iguales para todo el proyecto.
@@ -156,6 +168,7 @@ export default function GeneralesPanel({
     nombre: tG(`${s.id}.label`),
     icon: ICONO_POR_SUB[s.id],
     categoria: CATEGORIA_POR_SUB[s.id],
+    accent: ACCENT_POR_CATEGORIA[CATEGORIA_POR_SUB[s.id]],
     live: pendientesPorSub[s.id],
   }));
 

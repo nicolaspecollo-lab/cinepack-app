@@ -7554,11 +7554,12 @@
 .cp-dash .tp-wrap{ padding:var(--sp-4) var(--gutter) var(--sp-6); position:relative; }
 .cp-dash .tp-wrap::before{
   content:""; position:absolute; inset:0; z-index:0; pointer-events:none;
-  background-color:var(--acc); opacity:.08;
-  /* Un solo tile (no 2 capas + mask-composite, poco confiable entre
-     navegadores): el panal real solo ocupa la mitad de arriba del tile
-     (0-104 de 208), la mitad de abajo queda vacía — al repetirse en
-     vertical, da la franja intercalada panal/liso que pidió Nico. */
+  background-color:var(--acc); opacity:.22;
+  /* Exactamente la misma técnica (SVG + mask + background-color) que ya
+     funciona en .hcard-hexbg, con un tile más alto: el panal solo ocupa la
+     mitad de arriba (0-104 de 208), la mitad de abajo queda vacía — al
+     repetirse da la franja intercalada panal/liso que pidió Nico. Antes
+     estaba al 0.08 de opacidad, demasiado tenue para notarse. */
   -webkit-mask-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='208' viewBox='0 0 120 208'%3E%3Cpolygon points='30,0 90,0 120,52 90,104 30,104 0,52' fill='none' stroke='white' stroke-width='1.5'/%3E%3C/svg%3E");
   mask-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='208' viewBox='0 0 120 208'%3E%3Cpolygon points='30,0 90,0 120,52 90,104 30,104 0,52' fill='none' stroke='white' stroke-width='1.5'/%3E%3C/svg%3E");
   -webkit-mask-size:70px 121px; mask-size:70px 121px;
@@ -7575,7 +7576,7 @@
 }
 .cp-dash .tp-pinned-row.empty{ align-items:center; }
 .cp-dash .tp-pinned-hint{ font-size:11.5px; color:var(--muted); padding:0 4px; }
-.cp-dash .tp-pinned-row .tp-card{ flex:0 0 172px; }
+.cp-dash .tp-pinned-row .tp-card{ flex:0 0 200px; }
 
 .cp-dash .tp-roll{ margin-top:var(--sp-5); }
 .cp-dash .tp-roll-head{
@@ -7586,7 +7587,7 @@
 .cp-dash .tp-roll-head p{ font-family:'Poppins',sans-serif; font-weight:700; font-size:11.5px; letter-spacing:.03em; margin:0; color:var(--muted); }
 .cp-dash .tp-roll-count{ font-size:10px; color:var(--muted); opacity:.7; margin-left:auto; }
 
-.cp-dash .tp-grid{ display:grid; grid-template-columns:repeat(auto-fill, minmax(172px, 1fr)); gap:10px; }
+.cp-dash .tp-grid{ display:grid; grid-template-columns:repeat(auto-fill, minmax(200px, 1fr)); gap:10px; }
 
 .cp-dash .tp-card{ position:relative; cursor:grab; }
 .cp-dash .tp-card:active{ cursor:grabbing; }
@@ -7599,6 +7600,11 @@
    la app no se toca. */
 .cp-dash .tp-card .hcard-head{ align-items:flex-start; }
 .cp-dash .tp-card .hcard-title{ flex:1; min-width:0; white-space:normal; word-break:break-word; }
+/* El isotipo de fijar vive arriba a la derecha (top:9px;right:9px;24px),
+   mismo lugar que el badge "Próximamente" del Hcard real — reservamos ese
+   hueco en el padding del body para que un título largo, ya envolviendo
+   a varias líneas, nunca le pase por encima. */
+.cp-dash .tp-card .hcard-body{ padding-right:36px; }
 .cp-dash .tp-pin{
   position:absolute; top:9px; right:9px; z-index:4; width:24px; height:24px; border:none; padding:0; cursor:pointer;
   background:none; display:flex; align-items:center; justify-content:center;

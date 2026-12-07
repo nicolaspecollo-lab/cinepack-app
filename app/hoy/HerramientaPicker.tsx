@@ -24,6 +24,11 @@ export type PickerItem = {
   icon: IconName;
   categoria: string;
   live?: number;
+  // Color real del departamento dueño (ej. "var(--lime)"), le da vida a la
+  // vista de Generales — pedido explícito de Nico, viendo el mockup que
+  // había aprobado antes. Si no viene, la tarjeta hereda el --acc ambiente
+  // (el color del departamento desde el que se está mirando).
+  accent?: string;
 };
 
 export type PickerCategoria = { key: string; label: string };
@@ -139,7 +144,11 @@ export default function HerramientaPicker({
           <span className="tp-pinned-hint">Tocá el isotipo de una tarjeta para fijarla acá.</span>
         )}
         {fijasItems.map((it) => (
-          <div className={`tp-card${it.id === activeId ? " active" : ""}`} key={it.id}>
+          <div
+            className={`tp-card${it.id === activeId ? " active" : ""}`}
+            key={it.id}
+            style={it.accent ? ({ "--acc": it.accent } as React.CSSProperties) : undefined}
+          >
             <Hcard icon={it.icon} title={it.nombre} badgeCount={it.live} onClick={() => onSelect(it.id)} />
             <span className="tp-pin on tp-pin-locked" title="Siempre fijada">
               <span className="tp-pin-mark" />
@@ -150,6 +159,7 @@ export default function HerramientaPicker({
           <div
             className={`tp-card${it.id === activeId ? " active" : ""}`}
             key={it.id}
+            style={it.accent ? ({ "--acc": it.accent } as React.CSSProperties) : undefined}
             draggable
             onDragStart={() => { dragRef.current = { id: it.id }; }}
             onDragOver={(e) => e.preventDefault()}
@@ -192,6 +202,7 @@ export default function HerramientaPicker({
                   <div
                     className={`tp-card${it.id === activeId ? " active" : ""}`}
                     key={it.id}
+                    style={it.accent ? ({ "--acc": it.accent } as React.CSSProperties) : undefined}
                     draggable
                     onDragStart={() => { dragRef.current = { id: it.id }; }}
                   >
