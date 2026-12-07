@@ -34,6 +34,7 @@ type Plano = {
   orden: number;
   estado: PlanoEstado;
   autor_id: string;
+  imagen_path: string | null;
 };
 
 type ViewTab = "revision" | "guion" | "manual";
@@ -56,6 +57,8 @@ export default function GuionTecnicoPanel({ fullName, canEdit = true }: { fullNa
   const [msg, setMsg] = useState<{ type: "ok" | "err"; text: string } | null>(null);
   const [tab, setTab] = useState<ViewTab>("revision");
   const [userId, setUserId] = useState<string | null>(null);
+  const [imgUrls, setImgUrls] = useState<Record<string, string>>({});
+  const [uploadingImg, setUploadingImg] = useState<string | null>(null);
 
   // Manual entry form
   const [showForm, setShowForm] = useState(false);
@@ -89,6 +92,44 @@ export default function GuionTecnicoPanel({ fullName, canEdit = true }: { fullNa
   }, []);
 
   useEffect(() => { load(); }, [load]);
+
+  useEffect(() => {
+    const paths = planos.filter((p) => p.imagen_path).map((p) => p.imagen_path as string);
+    if (paths.length === 0) return;
+    const supabase = createClient();
+    let cancelled = false;
+    (async () => {
+      const entries = await Promise.all(
+        paths.map(async (path) => {
+          const { data } = await supabase.storage.from("documentos").createSignedUrl(path, 3600);
+          return [path, data?.signedUrl ?? ""] as const;
+        })
+      );
+      if (!cancelled) {
+        setImgUrls((prev) => ({ ...prev, ...Object.fromEntries(entries) }));
+      }
+    })();
+    return () => { cancelled = true; };
+  }, [planos]);
+
+  async function uploadPlanoImage(p: Plano, file: File) {
+    const projectId = localStorage.getItem("cinepack-proyecto-id");
+    if (!projectId) return;
+    setUploadingImg(p.id);
+    const supabase = createClient();
+    const safeName = file.name.normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/\s+/g, "_").replace(/[^a-zA-Z0-9._-]/g, "");
+    const path = `${projectId}/Fotografia/Storyboard/planos/${p.id}-${Date.now()}-${safeName}`;
+    const { error: upErr } = await supabase.storage.from("documentos").upload(path, file, { upsert: true });
+    if (upErr) {
+      setUploadingImg(null);
+      setMsg({ type: "err", text: upErr.message });
+      return;
+    }
+    const { error } = await supabase.from("planos").update({ imagen_path: path }).eq("id", p.id);
+    setUploadingImg(null);
+    if (error) { setMsg({ type: "err", text: error.message }); return; }
+    await load();
+  }
 
   useEffect(() => {
     setEdits((prev) => {
@@ -393,6 +434,7 @@ export default function GuionTecnicoPanel({ fullName, canEdit = true }: { fullNa
               <table className="t gt-tabla">
                 <thead>
                   <tr>
+                    <th>Imagen</th>
                     <th>{t("colScene")}</th>
                     <th>{t("colShot")}</th>
                     <th>{t("colType")}</th>
@@ -409,6 +451,20 @@ export default function GuionTecnicoPanel({ fullName, canEdit = true }: { fullNa
                 <tbody>
                   {confirmados.map((p) => (
                     <tr key={p.id} className="gt-row">
+                      <td style={{ width: 90 }}>
+                        {p.imagen_path && imgUrls[p.imagen_path] ? (
+                          <a href={imgUrls[p.imagen_path]} target="_blank" rel="noreferrer">
+                            <img src={imgUrls[p.imagen_path]} alt={`Plano ${p.escena}-${p.plano}`}
+                              style={{ width: 80, height: 45, objectFit: "cover", borderRadius: 4, display: "block" }} />
+                          </a>
+                        ) : (
+                          <label style={{ fontSize: 10, color: "var(--muted)", cursor: canEdit ? "pointer" : "default" }}>
+                            {uploadingImg === p.id ? "Subiendo…" : "+ imagen"}
+                            <input type="file" accept="image/*" style={{ display: "none" }} disabled={!canEdit || uploadingImg === p.id}
+                              onChange={(e) => { const f = e.target.files?.[0]; if (f) uploadPlanoImage(p, f); }} />
+                          </label>
+                        )}
+                      </td>
                       <td className="mono"><b>{p.escena}</b></td>
                       <td className="mono">{p.plano}</td>
                       <td><span className="gt-tipo">{p.tipo || "—"}</span></td>
