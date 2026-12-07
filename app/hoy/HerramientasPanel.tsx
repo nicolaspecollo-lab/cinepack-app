@@ -27,9 +27,49 @@ import { createClient } from "@/lib/supabase/client";
 import Icon from "../components/Icon";
 import PlantillaCuadro from "./PlantillaCuadro";
 import { asegurarTareasPersonales } from "./tareasPersonales";
+import HerramientaPicker, { type PickerItem, type PickerCategoria } from "./HerramientaPicker";
 
 // Plantillas de cuadro con vista propia (no la grilla genérica de HerramientaPanel).
 const VISTAS_CUADRO = new Set(["kanban", "timeline", "mosaico", "checklist-tabla", "storyboard"]);
+
+// Ícono genérico por tipo de dato — el catálogo tiene cientos de herramientas,
+// no se puede elegir uno a mano por id; por tipo alcanza y queda consistente.
+function iconoDe(h: Herramienta): PickerItem["icon"] {
+  switch (h.tipo) {
+    case "tabla": return "table";
+    case "checklist": return "checklist";
+    case "nota": return "file-text";
+    case "galeria": return "image";
+    case "ficha": return "id-card";
+    case "accesos": return "key";
+    default: return "folder";
+  }
+}
+
+// Agrupa una lista de herramientas por cargo (reusa cargoGroups para saber a
+// qué cargo pertenece cada una) — "Compartido" para lo que vive en deptTools
+// sin ser de ningún cargo en particular. Mismo mecanismo para Departamento
+// (todos los cargos a la vez) y Exclusivas (el propio + los supervisados).
+function categorizarPorCargo(
+  herramientas: Herramienta[],
+  departamento: string
+): { items: PickerItem[]; categorias: PickerCategoria[] } {
+  const porCargo = new Map<string, string>(); // tool id -> cargo
+  for (const g of cargoGroups(departamento)) {
+    for (const h of g.tools) if (!porCargo.has(h.id)) porCargo.set(h.id, g.cargo);
+  }
+  const categoriaKeys: string[] = [];
+  const vistoCategoria = new Set<string>();
+  const items: PickerItem[] = herramientas.map((h) => {
+    const cat = porCargo.get(h.id) ?? "compartido";
+    if (!vistoCategoria.has(cat)) { vistoCategoria.add(cat); categoriaKeys.push(cat); }
+    return { id: h.id, nombre: h.nombre, icon: iconoDe(h), categoria: cat };
+  });
+  const categorias: PickerCategoria[] = categoriaKeys
+    .sort((a, b) => (a === "compartido" ? -1 : b === "compartido" ? 1 : a.localeCompare(b)))
+    .map((key) => ({ key, label: key === "compartido" ? "Compartido" : key }));
+  return { items, categorias };
+}
 
 type PersonalTool = {
   id: string;
@@ -188,6 +228,7 @@ export default function HerramientasPanel({
           ).values()
         )
       : [];
+  const { items: deptItems, categorias: deptCategorias } = categorizarPorCargo(deptSubTools, departamento);
 
   useEffect(() => {
     if (seccion !== "departamento" || abierta) return;
@@ -267,11 +308,12 @@ export default function HerramientasPanel({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [departamento, seccion, personalTools]);
 
-  // Barra de sub-pestañas de Exclusivas: personales primero (con "Tareas"
-  // siempre de primera, ver arriba), después el toggle "+ Espacio de
-  // trabajo", después las herramientas estáticas — mismo patrón que
-  // Departamento/Generales, reusa .gen-subtabs/.gen-subtab.
-  const cargoSubtabsBar = (
+  // Barra de acciones de Exclusivas: herramientas personales (con "Tareas"
+  // siempre de primera) + creadores de Espacio/Hoja — son dinámicas, no
+  // viven en el catálogo estático, así que quedan en una fila propia arriba
+  // del picker en vez de adentro (no tiene sentido fijarlas/agruparlas,
+  // cada una ya es "de un solo usuario").
+  const cargoAccionesBar = (
     <div className="gen-subtabs">
       {personalTools.map((pt) => (
         <button
@@ -288,16 +330,20 @@ export default function HerramientasPanel({
       <button className={`gen-subtab ${docsBlancoAbierto ? "on" : ""}`} onClick={abrirDocsBlanco}>
         + Hoja / Documento
       </button>
-      {cargoSubTools.map((h) => (
-        <button
-          key={h.id}
-          className={`gen-subtab ${abierta?.id === h.id ? "on" : ""}`}
-          onClick={() => abrir(h)}
-        >
-          {nombreDe(h)}
-        </button>
-      ))}
     </div>
+  );
+  const { items: cargoItems, categorias: cargoCategorias } = categorizarPorCargo(cargoSubTools, departamento);
+  const cargoSubtabsBar = (
+    <>
+      {cargoAccionesBar}
+      <HerramientaPicker
+        contexto={`exclusivas:${departamento}:${cargo ?? ""}`}
+        categorias={cargoCategorias}
+        items={cargoItems}
+        activeId={abierta?.id ?? ""}
+        onSelect={(id) => { const h = cargoSubTools.find((x) => x.id === id); if (h) abrir(h); }}
+      />
+    </>
   );
 
   if (seccion === "cargo" && docsBlancoAbierto && userId) {
@@ -382,17 +428,13 @@ export default function HerramientasPanel({
     return (
       <div className="hp-open">
         {seccion === "departamento" ? (
-          <div className="gen-subtabs">
-            {deptSubTools.map((h) => (
-              <button
-                key={h.id}
-                className={`gen-subtab ${h.id === abierta.id ? "on" : ""}`}
-                onClick={() => setAbierta(h)}
-              >
-                {nombreDe(h)}
-              </button>
-            ))}
-          </div>
+          <HerramientaPicker
+            contexto={`departamento:${departamento}`}
+            categorias={deptCategorias}
+            items={deptItems}
+            activeId={abierta.id}
+            onSelect={(id) => { const h = deptSubTools.find((x) => x.id === id); if (h) setAbierta(h); }}
+          />
         ) : (
           cargoSubtabsBar
         )}

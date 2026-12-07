@@ -634,17 +634,19 @@
     gap:8px; width:100%; max-width:420px; margin:0 auto 14px;
   }
 
-  /* ===== topbar en 2 filas: (1) logo + proyecto · (2) buscador/IA — tema — menú ===== */
-  .cp-topbar-break{ display:block; flex-basis:100%; height:0; order:3; }
-  .cp-logo{ order:1; }
-  .cp-proj{ order:2; display:block; }
-  .cp-spacer{ display:none; }
-  .cp-topbar-actions{
-    order:4; flex-basis:100%; width:100%; justify-content:flex-end; gap:10px;
-  }
-  .cp-header-controls{ flex:1; min-width:0; justify-content:flex-end; }
-  .cp-topbar-secondary{ flex-shrink:0; gap:10px; }
+  /* Una sola fila siempre (pedido de Nico: nunca 2 renglones). Sin "order"
+     en nada: el orden natural del DOM ya es logo → proyecto → spacer →
+     acciones, que es exactamente izquierda→derecha. (Bug real de la ronda
+     anterior: le había puesto order:1/2/3 a logo/proyecto/acciones pero
+     dejé el spacer sin order, que por defecto vale 0 — menor que 1, así
+     que el spacer pasaba PRIMERO y empujaba todo lo demás a la derecha.) */
+  .cp-topbar{ flex-wrap:nowrap; }
+  .cp-proj{ display:block; max-width:96px; overflow:hidden; text-overflow:ellipsis; }
+  .cp-topbar-actions{ flex-shrink:0; }
+  .cp-header-controls{ flex-shrink:0; }
+  .cp-topbar-secondary{ flex-shrink:0; gap:8px; }
   .cp-topbar-theme-btn{ flex-shrink:0; }
+  .cp-logo{ flex-shrink:0; }
 
   /* el menú es position:fixed en móvil, anclado al viewport (no al botón) con
      el top calculado en JS — así nunca se sale de pantalla, sea donde sea que

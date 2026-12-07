@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { createPortal } from "react-dom";
 import { useTranslations } from "next-intl";
-import GeneralesPanel, { type Sub as GeneralesSub } from "./GeneralesPanel";
+import GeneralesPanel, { type Sub as GeneralesSub, contarHerramientasGenerales } from "./GeneralesPanel";
 import ModoRodajePanel from "./ModoRodajePanel";
 import CicloTimeline from "./CicloTimeline";
 import ProyectoInfoCard from "./ProyectoInfoCard";
@@ -56,6 +56,25 @@ export default function DepartmentDashboard({
   );
   const [reloadToken, setReloadToken] = useState(0);
   const [generalesPendientes, setGeneralesPendientes] = useState(0);
+
+  // Cuántas herramientas tiene cada pestaña — pedido de Nico, al lado del
+  // nombre de la pestaña. No descuenta las que un jefe de depto oculta
+  // (ocultas vive adentro de HerramientasPanel.tsx, no acá): es un número
+  // informativo, no el recuento exacto filtrado que ve cada usuario.
+  const generalesCount = useMemo(() => contarHerramientasGenerales(nombre), [nombre]);
+  const departamentoCount = useMemo(() => {
+    const ids = new Set<string>();
+    deptTools(nombre).forEach((h) => ids.add(h.id));
+    cargoGroups(nombre).forEach((g) => g.tools.forEach((h) => ids.add(h.id)));
+    return ids.size;
+  }, [nombre]);
+  const exclusivasCount = useMemo(() => {
+    const ids = new Set<string>();
+    deptTools(nombre).forEach((h) => ids.add(h.id));
+    const miGrupo = cargo ? cargoGroups(nombre).find((g) => g.cargo === cargo) : undefined;
+    miGrupo?.tools.forEach((h) => ids.add(h.id));
+    return ids.size;
+  }, [nombre, cargo]);
   const [archivosDirectos, setArchivosDirectos] = useState<{ nombre: string; path: string }[]>([]);
   const [headerMounted, setHeaderMounted] = useState(false);
   const [jornadaActiva, setJornadaActiva] = useState<{ dia_numero: number; dia_total: number } | null>(null);
@@ -231,13 +250,6 @@ export default function DepartmentDashboard({
   const headerControls = (
     <div className="cp-dash-controls">
       <CommandPalette items={paletteItems} onCrearTarea={onCrearTarea} onAskIA={onAskIA} />
-      <button
-        className="cp-dash-ctrl-btn"
-        onClick={() => onAskIA("")}
-        title="Asistente IA"
-      >
-        <span className="hex"></span> IA
-      </button>
     </div>
   );
 
@@ -312,10 +324,18 @@ export default function DepartmentDashboard({
             {tNav("pulso")}{pulsoPendientes > 0 && <span className="wtab-badge">{pulsoPendientes}</span>}
           </button>
           <button className={`wtab ${tab === "generales" ? "active" : ""}`} onClick={() => setTab("generales")}>
-            {tNav("generales")}{generalesPendientes > 0 && <span className="wtab-badge">{generalesPendientes}</span>}
+            {tNav("generales")}
+            {tab === "generales" && <span className="wtab-badge">{generalesCount}</span>}
+            {tab !== "generales" && generalesPendientes > 0 && <span className="wtab-badge">{generalesPendientes}</span>}
           </button>
-          <button className={`wtab ${tab === "departamento" ? "active" : ""}`} onClick={() => setTab("departamento")}>{tNav("departamentos")}</button>
-          <button className={`wtab ${tab === "exclusivas" ? "active" : ""}`} onClick={() => setTab("exclusivas")}>{tNav("exclusivas")}</button>
+          <button className={`wtab ${tab === "departamento" ? "active" : ""}`} onClick={() => setTab("departamento")}>
+            {tNav("departamentos")}
+            {tab === "departamento" && <span className="wtab-badge">{departamentoCount}</span>}
+          </button>
+          <button className={`wtab ${tab === "exclusivas" ? "active" : ""}`} onClick={() => setTab("exclusivas")}>
+            {tNav("exclusivas")}
+            {tab === "exclusivas" && <span className="wtab-badge">{exclusivasCount}</span>}
+          </button>
           <button className={`wtab ${tab === "archivos" ? "active" : ""}`} onClick={() => setTab("archivos")}>{tNav("archivo")}</button>
           {puedeControl && (
             <button className={`wtab ${tab === "admin" ? "active" : ""}`} onClick={() => setTab("admin")}>{tNav("control")}</button>

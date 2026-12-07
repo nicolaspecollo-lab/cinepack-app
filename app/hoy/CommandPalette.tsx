@@ -113,8 +113,10 @@ export default function CommandPalette({
         }
       }}
     >
-      <div className="cmdk-inline-field" onClick={() => inputRef.current?.focus()}>
-        <span className="hex cmdk-inline-hex"></span>
+      <div className={`cmdk-inline-field${open ? " open" : ""}`} onClick={() => { setOpen(true); inputRef.current?.focus(); }}>
+        <svg className="cmdk-inline-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2}>
+          <circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" />
+        </svg>
         <input
           ref={inputRef}
           className="cmdk-inline-input"

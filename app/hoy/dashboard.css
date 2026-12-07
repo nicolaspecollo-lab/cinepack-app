@@ -712,18 +712,12 @@
   .cp-dash .grid2{ grid-template-columns:1fr; gap:14px; }
   .cp-dash table.t{ min-width:560px; font-size:11.5px; }
 
-  /* ===== topbar: 2 filas — (1) logo+proyecto (2) buscador/IA — tema — menú ===== */
+  /* Una sola fila (ver cp-theme.css para la distribución izquierda/derecha). */
   .cp-topbar{ padding:10px 14px; gap:8px; }
   .cp-topbar .cp-logo img{ height:28px; }
-  .cp-dash-ctrl-btn span:not(.hex){ display:none; }
-  .cp-dash-ctrl-btn{ padding:8px; }
-  /* Estas 4 reglas necesitan el prefijo .cp-dash: las equivalentes sin
-     prefijo (líneas ~838-855) tienen más especificidad CSS y ganaban
-     siempre, incluso en mobile — por eso el buscador nunca colapsaba y
-     terminaba empujando/superponiendo el botón de tema sobre el de IA. */
-  .cp-dash .cmdk-inline-field{ min-width:0; padding:7px 8px; }
-  .cp-dash .cmdk-inline-input{ width:0; padding:0; opacity:0; pointer-events:none; transition:width .15s ease, opacity .15s ease; }
-  .cp-dash .cmdk-inline-field:focus-within .cmdk-inline-input{ width:120px; padding:0 2px; opacity:1; pointer-events:auto; }
+  /* El buscador ya colapsa a cuadrado por defecto en todos los tamaños
+     (ver regla base de .cmdk-inline-field) — acá solo ajusta dónde cae
+     el desplegable de resultados para que no se salga de la pantalla. */
   .cp-dash .cmdk-drop{ left:auto; right:0; max-width:calc(100vw - 24px); min-width:min(320px,90vw); }
   .cp-menu-btn span:not(.hex){ display:none; }
   .cp-menu-btn{ padding:8px; }
@@ -1511,20 +1505,33 @@
 .cp-dash .hp-nota.hp-nota-estilo-tablon{ font-family:inherit; background:var(--hl2); }
 .cp-dash .hp-nota.hp-nota-estilo-minimalista{ font-family:inherit; font-size:13px; line-height:2.1; background:transparent; border-color:transparent; padding:16px 4px; }
 
-/* Buscador inline (topbar) */
+/* Buscador inline (topbar) — pedido de Nico: cuadrado con lupa por
+   defecto, se despliega solo al usarlo (no una barra siempre abierta). */
 .cp-dash .cmdk-inline-wrap{
   position:relative; display:flex; align-items:center;
 }
 .cp-dash .cmdk-inline-field{
-  display:flex; align-items:center; gap:8px; background:var(--bg-2); border:1px solid var(--line);
-  padding:7px 12px; transition:border-color .15s ease; min-width:200px;
+  display:flex; align-items:center; gap:0; background:var(--bg-2); border:1px solid var(--line);
+  width:30px; height:30px; padding:0; cursor:pointer; overflow:hidden; flex-shrink:0;
+  transition:width .18s cubic-bezier(.2,.7,.3,1), border-color .15s ease;
 }
-.cp-dash .cmdk-inline-field:focus-within{ border-color:var(--lime); }
-.cp-dash .cmdk-inline-hex{ width:10px; height:9px; background:var(--acc); flex-shrink:0; }
+.cp-dash .cmdk-inline-field.open,
+.cp-dash .cmdk-inline-field:focus-within{
+  width:220px; border-color:var(--lime); gap:8px; padding:0 12px; cursor:text;
+}
+.cp-dash .cmdk-inline-ico{
+  width:14px; height:14px; color:var(--muted); flex-shrink:0; margin:0 auto;
+  transition:margin .18s ease;
+}
+.cp-dash .cmdk-inline-field.open .cmdk-inline-ico,
+.cp-dash .cmdk-inline-field:focus-within .cmdk-inline-ico{ margin:0; }
 .cp-dash .cmdk-inline-input{
   border:none; background:transparent; color:var(--text); font-family:'Poppins',sans-serif;
-  font-size:11px; font-weight:600; letter-spacing:0.04em; outline:none; width:140px;
+  font-size:11px; font-weight:600; letter-spacing:0.04em; outline:none; width:0; opacity:0;
+  transition:width .18s ease, opacity .12s ease;
 }
+.cp-dash .cmdk-inline-field.open .cmdk-inline-input,
+.cp-dash .cmdk-inline-field:focus-within .cmdk-inline-input{ width:100%; opacity:1; }
 .cp-dash .cmdk-inline-input::placeholder{ color:var(--muted); text-transform:uppercase; letter-spacing:0.06em; }
 .cp-dash .cmdk-drop{
   position:absolute; top:calc(100% + 4px); left:0; min-width:340px; max-height:60vh;
@@ -7530,4 +7537,103 @@
   .cp-dash .sb-timeline{ flex-direction:column; }
   .cp-dash .sb-tl-block{ border-right:none; border-bottom:1px solid var(--line); }
   .cp-dash .sb-tl-block:last-child{ border-bottom:none; }
+}
+
+/* ===========================================================================
+   Picker de herramientas (HerramientaPicker.tsx) — reemplaza las sub-pestañas
+   planas de Generales/Departamento/Exclusivas. Reusa Hcard real (sello
+   hexagonal, panal teñido) sin duplicar su CSS; solo agrega el wrapper
+   arrastrable, el isotipo de fijado y los "rollos" plegables por categoría.
+   =========================================================================== */
+/* Panal de fondo intercalado (pedido de Nico): franjas horizontales que
+   alternan panal visible / color de fondo liso, en vez de cubrir todo el
+   área pareja — mismo hexágono oficial que .hcard-hexbg, y el mismo truco
+   (mask + background-color, no un color fijo adentro del SVG) para que
+   tiña bien con --acc en cualquier tema. Muy tenue, nunca compite con las
+   tarjetas de encima (que ya tienen su propio panal). */
+.cp-dash .tp-wrap{ padding:var(--sp-4) var(--gutter) var(--sp-6); position:relative; }
+.cp-dash .tp-wrap::before{
+  content:""; position:absolute; inset:0; z-index:0; pointer-events:none;
+  background-color:var(--acc); opacity:.22;
+  /* Exactamente la misma técnica (SVG + mask + background-color) que ya
+     funciona en .hcard-hexbg, con un tile más alto: el panal solo ocupa la
+     mitad de arriba (0-104 de 208), la mitad de abajo queda vacía — al
+     repetirse da la franja intercalada panal/liso que pidió Nico. Antes
+     estaba al 0.08 de opacidad, demasiado tenue para notarse. */
+  -webkit-mask-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='208' viewBox='0 0 120 208'%3E%3Cpolygon points='30,0 90,0 120,52 90,104 30,104 0,52' fill='none' stroke='white' stroke-width='1.5'/%3E%3C/svg%3E");
+  mask-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='208' viewBox='0 0 120 208'%3E%3Cpolygon points='30,0 90,0 120,52 90,104 30,104 0,52' fill='none' stroke='white' stroke-width='1.5'/%3E%3C/svg%3E");
+  -webkit-mask-size:70px 121px; mask-size:70px 121px;
+  -webkit-mask-repeat:repeat; mask-repeat:repeat;
+}
+.cp-dash .tp-wrap > *{ position:relative; z-index:1; }
+
+.cp-dash .tp-section-head{ display:flex; align-items:center; gap:8px; margin:0 0 10px 1px; }
+.cp-dash .tp-section-head .hex{ background:var(--acc); }
+.cp-dash .tp-section-head p{ font-family:'Poppins',sans-serif; font-weight:700; font-size:12px; letter-spacing:.03em; margin:0; }
+
+.cp-dash .tp-pinned-row{
+  display:flex; gap:10px; overflow-x:auto; padding-bottom:6px; margin-bottom:var(--sp-6); min-height:100px;
+}
+.cp-dash .tp-pinned-row.empty{ align-items:center; }
+.cp-dash .tp-pinned-hint{ font-size:11.5px; color:var(--muted); padding:0 4px; }
+.cp-dash .tp-pinned-row .tp-card{ flex:0 0 200px; }
+
+.cp-dash .tp-roll{ margin-top:var(--sp-5); }
+.cp-dash .tp-roll-head{
+  display:flex; align-items:center; gap:7px; cursor:pointer; background:none; border:none; width:100%;
+  text-align:left; padding:3px 1px; color:inherit; margin-bottom:10px;
+}
+.cp-dash .tp-roll-head svg{ color:var(--muted); flex-shrink:0; }
+.cp-dash .tp-roll-head p{ font-family:'Poppins',sans-serif; font-weight:700; font-size:11.5px; letter-spacing:.03em; margin:0; color:var(--muted); }
+.cp-dash .tp-roll-count{ font-size:10px; color:var(--muted); opacity:.7; margin-left:auto; }
+
+.cp-dash .tp-grid{ display:grid; grid-template-columns:repeat(auto-fill, minmax(200px, 1fr)); gap:10px; }
+
+.cp-dash .tp-card{ position:relative; cursor:grab; }
+.cp-dash .tp-card:active{ cursor:grabbing; }
+.cp-dash .tp-card.active .hcard{ border-color:var(--acc); }
+/* Bug real de Hcard expuesto acá: .hcard-head es flex sin wrap y el título
+   no tenía flex:1/min-width:0, así que con nombres largos ("Agenda de
+   confirmaciones", "Contactos emergencia") el texto no envolvía e
+   intentaba salir en una sola línea — el overflow:hidden del .hcard lo
+   cortaba a la mitad. Acotado al picker, el .hcard clásico del resto de
+   la app no se toca. */
+.cp-dash .tp-card .hcard-head{ align-items:flex-start; }
+.cp-dash .tp-card .hcard-title{ flex:1; min-width:0; white-space:normal; word-break:break-word; }
+/* El isotipo de fijar vive arriba a la derecha (top:9px;right:9px;24px),
+   mismo lugar que el badge "Próximamente" del Hcard real — reservamos ese
+   hueco en el padding del body para que un título largo, ya envolviendo
+   a varias líneas, nunca le pase por encima. */
+.cp-dash .tp-card .hcard-body{ padding-right:36px; }
+.cp-dash .tp-pin{
+  position:absolute; top:9px; right:9px; z-index:4; width:24px; height:24px; border:none; padding:0; cursor:pointer;
+  background:none; display:flex; align-items:center; justify-content:center;
+}
+.cp-dash .tp-pin-mark{
+  width:13px; height:13px; display:block; background-color:color-mix(in srgb, var(--text) 30%, transparent);
+  -webkit-mask-image:url(/iso-cinepack.png); mask-image:url(/iso-cinepack.png);
+  -webkit-mask-size:contain; mask-size:contain; -webkit-mask-repeat:no-repeat; mask-repeat:no-repeat;
+  -webkit-mask-position:center; mask-position:center;
+  transition:transform .18s cubic-bezier(.34,1.56,.64,1), background-color .15s;
+}
+.cp-dash .tp-pin.on .tp-pin-mark{ background-color:var(--acc); }
+.cp-dash .tp-pin:active .tp-pin-mark{ transform:scale(1.4) rotate(-10deg); }
+.cp-dash .tp-pin-locked{ cursor:default; }
+.cp-dash .tp-pin-locked:active .tp-pin-mark{ transform:none; }
+
+/* Refuerzo de profundidad pedido por Nico ("le falta algo, muy básico"):
+   más panal visible + sombra con desplazamiento, acá nomás (el .hcard
+   global de Departamento/Exclusivas "clásico" no se toca). */
+.cp-dash .tp-card .hcard{ box-shadow:4px 6px 16px rgba(0,0,0,.22); transition:box-shadow .15s ease, border-color .15s, transform .1s; }
+.cp-dash .tp-card .hcard:hover{ box-shadow:5px 9px 22px rgba(0,0,0,.28); }
+.cp-dash .tp-card .hcard-hexbg{ opacity:0.32; }
+
+/* Prueba pedida por Nico: el color del departamento ocupando la esquina
+   inferior derecha, difuminado hacia el centro (radial, no un triángulo de
+   borde duro — así queda realmente "difuminado" y nunca tapa el título,
+   que sigue pintando encima en hcard-body, z-index:2). */
+.cp-dash .tp-card .hcard::after{
+  content:""; position:absolute; inset:0; z-index:1; pointer-events:none;
+  background:radial-gradient(circle at 100% 100%, var(--acc) 0%, transparent 60%);
+  opacity:.4;
 }
