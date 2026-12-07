@@ -18,6 +18,33 @@ import CalendarioProyecto from "./CalendarioProyecto";
 import { GENERAL_PLAN_RODAJE, GENERAL_CONTACTOS_EMERGENCIA, GENERAL_CHECKLIST_WRAP, GENERAL_AGENDA_CONFIRMACIONES } from "../herramientas";
 import { createClient } from "@/lib/supabase/client";
 import { useTranslations } from "next-intl";
+import HerramientaPicker, { type PickerItem, type PickerCategoria } from "./HerramientaPicker";
+
+// Categorías reales (quién la edita hoy, ver PROPIETARIOS más abajo), no
+// temáticas inventadas — pedido explícito de Nico: agrupar por departamento
+// dueño, y "Otro" para lo que no tiene uno fijo.
+const CATEGORIAS: PickerCategoria[] = [
+  { key: "guion", label: "Guion" },
+  { key: "direccion", label: "Dirección" },
+  { key: "produccion", label: "Producción" },
+  { key: "rrhh", label: "RRHH" },
+  { key: "otro", label: "Otro" },
+];
+const CATEGORIA_POR_SUB: Record<Sub, string> = {
+  guion: "guion",
+  guiontec: "direccion", orden: "direccion", visionado: "direccion",
+  plan: "produccion", calendario: "produccion", contactos: "produccion", wrap: "produccion",
+  equipo: "rrhh",
+  comunicados: "otro", consultas: "otro", escena3d: "otro", espacio: "otro",
+  accesos: "otro", pipeline: "otro", agenda: "otro", documentos: "otro",
+};
+const ICONO_POR_SUB: Record<Sub, PickerItem["icon"]> = {
+  comunicados: "message", consultas: "message", calendario: "calendar",
+  guion: "file-text", guiontec: "columns", plan: "map-pin", orden: "checklist",
+  escena3d: "cube", espacio: "layout", visionado: "eye", equipo: "users",
+  accesos: "key", pipeline: "briefcase", contactos: "phone", wrap: "checklist",
+  agenda: "clock", documentos: "folder",
+};
 
 // Las Herramientas Generales del mapa de trabajo, contenidas en una sola pestaña
 // que despliega sub-pestañas. Iguales para todo el proyecto.
@@ -124,20 +151,23 @@ export default function GeneralesPanel({
 
   const ce = (s: Sub) => canEditSub(s, departamento);
 
+  const pickerItems: PickerItem[] = subs.map((s) => ({
+    id: s.id,
+    nombre: tG(`${s.id}.label`),
+    icon: ICONO_POR_SUB[s.id],
+    categoria: CATEGORIA_POR_SUB[s.id],
+    live: pendientesPorSub[s.id],
+  }));
+
   return (
     <div className="gen">
-      <div className="gen-subtabs">
-        {subs.map((s) => (
-          <button
-            key={s.id}
-            className={`gen-subtab ${s.id === sub ? "on" : ""}`}
-            onClick={() => setSub(s.id)}
-          >
-            {tG(`${s.id}.label`)}
-            {!!pendientesPorSub[s.id] && <span className="gen-subtab-n">{pendientesPorSub[s.id]}</span>}
-          </button>
-        ))}
-      </div>
+      <HerramientaPicker
+        contexto="generales"
+        categorias={CATEGORIAS}
+        items={pickerItems}
+        activeId={sub}
+        onSelect={(id) => setSub(id as Sub)}
+      />
 
       <div className="gen-body">
         {sub === "comunicados" && <ComunicadosPanel deDepartamento={departamento} cargo={cargo} fullName={fullName} />}

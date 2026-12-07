@@ -7531,3 +7531,59 @@
   .cp-dash .sb-tl-block{ border-right:none; border-bottom:1px solid var(--line); }
   .cp-dash .sb-tl-block:last-child{ border-bottom:none; }
 }
+
+/* ===========================================================================
+   Picker de herramientas (HerramientaPicker.tsx) — reemplaza las sub-pestañas
+   planas de Generales/Departamento/Exclusivas. Reusa Hcard real (sello
+   hexagonal, panal teñido) sin duplicar su CSS; solo agrega el wrapper
+   arrastrable, el isotipo de fijado y los "rollos" plegables por categoría.
+   =========================================================================== */
+.cp-dash .tp-wrap{ padding:var(--sp-4) var(--gutter) var(--sp-6); }
+
+.cp-dash .tp-loupe{ position:relative; margin-bottom:var(--sp-5); max-width:420px; }
+.cp-dash .tp-loupe svg{ position:absolute; left:11px; top:50%; transform:translateY(-50%); width:14px; height:14px; color:var(--muted); pointer-events:none; }
+.cp-dash .tp-loupe input{
+  width:100%; background:var(--bg-2); border:1px solid var(--line); color:var(--text); font-size:12.5px;
+  padding:9px 12px 9px 32px; font-family:inherit; outline:none;
+}
+.cp-dash .tp-loupe input:focus{ border-color:var(--acc); }
+.cp-dash .tp-loupe input::placeholder{ color:var(--muted); }
+
+.cp-dash .tp-section-head{ display:flex; align-items:center; gap:8px; margin:0 0 10px 1px; }
+.cp-dash .tp-section-head .hex{ background:var(--acc); }
+.cp-dash .tp-section-head p{ font-family:'Poppins',sans-serif; font-weight:700; font-size:12px; letter-spacing:.03em; margin:0; }
+
+.cp-dash .tp-pinned-row{
+  display:flex; gap:10px; overflow-x:auto; padding-bottom:6px; margin-bottom:var(--sp-6); min-height:100px;
+}
+.cp-dash .tp-pinned-row.empty{ align-items:center; }
+.cp-dash .tp-pinned-hint{ font-size:11.5px; color:var(--muted); padding:0 4px; }
+.cp-dash .tp-pinned-row .tp-card{ flex:0 0 172px; }
+
+.cp-dash .tp-roll{ margin-top:var(--sp-5); }
+.cp-dash .tp-roll-head{
+  display:flex; align-items:center; gap:7px; cursor:pointer; background:none; border:none; width:100%;
+  text-align:left; padding:3px 1px; color:inherit; margin-bottom:10px;
+}
+.cp-dash .tp-roll-head svg{ color:var(--muted); flex-shrink:0; }
+.cp-dash .tp-roll-head p{ font-family:'Poppins',sans-serif; font-weight:700; font-size:11.5px; letter-spacing:.03em; margin:0; color:var(--muted); }
+.cp-dash .tp-roll-count{ font-size:10px; color:var(--muted); opacity:.7; margin-left:auto; }
+
+.cp-dash .tp-grid{ display:grid; grid-template-columns:repeat(auto-fill, minmax(172px, 1fr)); gap:10px; }
+
+.cp-dash .tp-card{ position:relative; cursor:grab; }
+.cp-dash .tp-card:active{ cursor:grabbing; }
+.cp-dash .tp-card.active .hcard{ border-color:var(--acc); }
+.cp-dash .tp-pin{
+  position:absolute; top:9px; right:9px; z-index:4; width:24px; height:24px; border:none; padding:0; cursor:pointer;
+  background:none; display:flex; align-items:center; justify-content:center;
+}
+.cp-dash .tp-pin-mark{
+  width:13px; height:13px; display:block; background-color:color-mix(in srgb, var(--text) 30%, transparent);
+  -webkit-mask-image:url(/iso-cinepack.png); mask-image:url(/iso-cinepack.png);
+  -webkit-mask-size:contain; mask-size:contain; -webkit-mask-repeat:no-repeat; mask-repeat:no-repeat;
+  -webkit-mask-position:center; mask-position:center;
+  transition:transform .18s cubic-bezier(.34,1.56,.64,1), background-color .15s;
+}
+.cp-dash .tp-pin.on .tp-pin-mark{ background-color:var(--acc); }
+.cp-dash .tp-pin:active .tp-pin-mark{ transform:scale(1.4) rotate(-10deg); }
