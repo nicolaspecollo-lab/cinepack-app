@@ -712,11 +712,9 @@
   .cp-dash .grid2{ grid-template-columns:1fr; gap:14px; }
   .cp-dash table.t{ min-width:560px; font-size:11.5px; }
 
-  /* ===== topbar: 2 filas — (1) logo+proyecto (2) buscador/IA — tema — menú ===== */
+  /* Una sola fila (ver cp-theme.css para la distribución izquierda/derecha). */
   .cp-topbar{ padding:10px 14px; gap:8px; }
   .cp-topbar .cp-logo img{ height:28px; }
-  .cp-dash-ctrl-btn span:not(.hex){ display:none; }
-  .cp-dash-ctrl-btn{ padding:8px; }
   /* El buscador ya colapsa a cuadrado por defecto en todos los tamaños
      (ver regla base de .cmdk-inline-field) — acá solo ajusta dónde cae
      el desplegable de resultados para que no se salga de la pantalla. */
@@ -1514,7 +1512,7 @@
 }
 .cp-dash .cmdk-inline-field{
   display:flex; align-items:center; gap:0; background:var(--bg-2); border:1px solid var(--line);
-  width:34px; height:34px; padding:0; cursor:pointer; overflow:hidden;
+  width:30px; height:30px; padding:0; cursor:pointer; overflow:hidden; flex-shrink:0;
   transition:width .18s cubic-bezier(.2,.7,.3,1), border-color .15s ease;
 }
 .cp-dash .cmdk-inline-field.open,
@@ -7556,16 +7554,15 @@
 .cp-dash .tp-wrap{ padding:var(--sp-4) var(--gutter) var(--sp-6); position:relative; }
 .cp-dash .tp-wrap::before{
   content:""; position:absolute; inset:0; z-index:0; pointer-events:none;
-  background-color:var(--acc); opacity:.07;
-  -webkit-mask-image:
-    repeating-linear-gradient(to bottom, black 0 64px, transparent 64px 128px),
-    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='104' viewBox='0 0 120 104'%3E%3Cpolygon points='30,0 90,0 120,52 90,104 30,104 0,52' fill='none' stroke='white' stroke-width='1.5'/%3E%3C/svg%3E");
-  mask-image:
-    repeating-linear-gradient(to bottom, black 0 64px, transparent 64px 128px),
-    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='104' viewBox='0 0 120 104'%3E%3Cpolygon points='30,0 90,0 120,52 90,104 30,104 0,52' fill='none' stroke='white' stroke-width='1.5'/%3E%3C/svg%3E");
-  -webkit-mask-size:auto, 70px 61px; mask-size:auto, 70px 61px;
-  -webkit-mask-repeat:repeat, repeat; mask-repeat:repeat, repeat;
-  -webkit-mask-composite:source-in; mask-composite:intersect;
+  background-color:var(--acc); opacity:.08;
+  /* Un solo tile (no 2 capas + mask-composite, poco confiable entre
+     navegadores): el panal real solo ocupa la mitad de arriba del tile
+     (0-104 de 208), la mitad de abajo queda vacía — al repetirse en
+     vertical, da la franja intercalada panal/liso que pidió Nico. */
+  -webkit-mask-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='208' viewBox='0 0 120 208'%3E%3Cpolygon points='30,0 90,0 120,52 90,104 30,104 0,52' fill='none' stroke='white' stroke-width='1.5'/%3E%3C/svg%3E");
+  mask-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='208' viewBox='0 0 120 208'%3E%3Cpolygon points='30,0 90,0 120,52 90,104 30,104 0,52' fill='none' stroke='white' stroke-width='1.5'/%3E%3C/svg%3E");
+  -webkit-mask-size:70px 121px; mask-size:70px 121px;
+  -webkit-mask-repeat:repeat; mask-repeat:repeat;
 }
 .cp-dash .tp-wrap > *{ position:relative; z-index:1; }
 
@@ -7594,6 +7591,14 @@
 .cp-dash .tp-card{ position:relative; cursor:grab; }
 .cp-dash .tp-card:active{ cursor:grabbing; }
 .cp-dash .tp-card.active .hcard{ border-color:var(--acc); }
+/* Bug real de Hcard expuesto acá: .hcard-head es flex sin wrap y el título
+   no tenía flex:1/min-width:0, así que con nombres largos ("Agenda de
+   confirmaciones", "Contactos emergencia") el texto no envolvía e
+   intentaba salir en una sola línea — el overflow:hidden del .hcard lo
+   cortaba a la mitad. Acotado al picker, el .hcard clásico del resto de
+   la app no se toca. */
+.cp-dash .tp-card .hcard-head{ align-items:flex-start; }
+.cp-dash .tp-card .hcard-title{ flex:1; min-width:0; white-space:normal; word-break:break-word; }
 .cp-dash .tp-pin{
   position:absolute; top:9px; right:9px; z-index:4; width:24px; height:24px; border:none; padding:0; cursor:pointer;
   background:none; display:flex; align-items:center; justify-content:center;
