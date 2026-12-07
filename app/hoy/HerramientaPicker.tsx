@@ -49,7 +49,6 @@ export default function HerramientaPicker({
 }) {
   const [pinned, setPinned] = useState<string[]>([]);
   const [loaded, setLoaded] = useState(false);
-  const [query, setQuery] = useState("");
   const [abiertas, setAbiertas] = useState<Record<string, boolean>>({});
   const dragRef = useRef<{ id: string } | null>(null);
   // Encolada: dos toques rápidos de fijar/soltar/reordenar no deben pisarse
@@ -113,8 +112,6 @@ export default function HerramientaPicker({
   }
 
   const byId = new Map(items.map((it) => [it.id, it]));
-  const q = query.trim().toLowerCase();
-  const coincide = (it: PickerItem) => !q || it.nombre.toLowerCase().includes(q);
 
   const fijasSet = new Set(siempreFijas ?? []);
   const fijasItems = (siempreFijas ?? []).map((id) => byId.get(id)).filter((it): it is PickerItem => !!it);
@@ -128,16 +125,7 @@ export default function HerramientaPicker({
 
   return (
     <div className="tp-wrap">
-      <div className="tp-loupe">
-        <Icon name="search" />
-        <input
-          placeholder="Buscar herramienta…"
-          value={query}
-          onChange={(e) => setQuery(e.target.value)}
-        />
-      </div>
-
-      <div className="tp-section-head"><span className="hex"></span><p>A mano</p></div>
+      <div className="tp-section-head"><span className="hex"></span><p>Acceso Directo</p></div>
       <div
         className={`tp-pinned-row${pinnedItems.length === 0 ? " empty" : ""}`}
         onDragOver={(e) => e.preventDefault()}
@@ -150,7 +138,7 @@ export default function HerramientaPicker({
         {fijasItems.length === 0 && pinnedItems.length === 0 && (
           <span className="tp-pinned-hint">Tocá el isotipo de una tarjeta para fijarla acá.</span>
         )}
-        {fijasItems.filter(coincide).map((it) => (
+        {fijasItems.map((it) => (
           <div className={`tp-card${it.id === activeId ? " active" : ""}`} key={it.id}>
             <Hcard icon={it.icon} title={it.nombre} badgeCount={it.live} onClick={() => onSelect(it.id)} />
             <span className="tp-pin on tp-pin-locked" title="Siempre fijada">
@@ -158,7 +146,7 @@ export default function HerramientaPicker({
             </span>
           </div>
         ))}
-        {pinnedItems.filter(coincide).map((it) => (
+        {pinnedItems.map((it) => (
           <div
             className={`tp-card${it.id === activeId ? " active" : ""}`}
             key={it.id}
@@ -180,7 +168,7 @@ export default function HerramientaPicker({
       </div>
 
       {categorias.map((cat) => {
-        const itemsCat = resto.filter((it) => it.categoria === cat.key && coincide(it));
+        const itemsCat = resto.filter((it) => it.categoria === cat.key);
         if (itemsCat.length === 0) return null;
         const abierto = abiertas[cat.key] ?? true;
         return (

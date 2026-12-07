@@ -717,13 +717,9 @@
   .cp-topbar .cp-logo img{ height:28px; }
   .cp-dash-ctrl-btn span:not(.hex){ display:none; }
   .cp-dash-ctrl-btn{ padding:8px; }
-  /* Estas 4 reglas necesitan el prefijo .cp-dash: las equivalentes sin
-     prefijo (líneas ~838-855) tienen más especificidad CSS y ganaban
-     siempre, incluso en mobile — por eso el buscador nunca colapsaba y
-     terminaba empujando/superponiendo el botón de tema sobre el de IA. */
-  .cp-dash .cmdk-inline-field{ min-width:0; padding:7px 8px; }
-  .cp-dash .cmdk-inline-input{ width:0; padding:0; opacity:0; pointer-events:none; transition:width .15s ease, opacity .15s ease; }
-  .cp-dash .cmdk-inline-field:focus-within .cmdk-inline-input{ width:120px; padding:0 2px; opacity:1; pointer-events:auto; }
+  /* El buscador ya colapsa a cuadrado por defecto en todos los tamaños
+     (ver regla base de .cmdk-inline-field) — acá solo ajusta dónde cae
+     el desplegable de resultados para que no se salga de la pantalla. */
   .cp-dash .cmdk-drop{ left:auto; right:0; max-width:calc(100vw - 24px); min-width:min(320px,90vw); }
   .cp-menu-btn span:not(.hex){ display:none; }
   .cp-menu-btn{ padding:8px; }
@@ -1511,20 +1507,33 @@
 .cp-dash .hp-nota.hp-nota-estilo-tablon{ font-family:inherit; background:var(--hl2); }
 .cp-dash .hp-nota.hp-nota-estilo-minimalista{ font-family:inherit; font-size:13px; line-height:2.1; background:transparent; border-color:transparent; padding:16px 4px; }
 
-/* Buscador inline (topbar) */
+/* Buscador inline (topbar) — pedido de Nico: cuadrado con lupa por
+   defecto, se despliega solo al usarlo (no una barra siempre abierta). */
 .cp-dash .cmdk-inline-wrap{
   position:relative; display:flex; align-items:center;
 }
 .cp-dash .cmdk-inline-field{
-  display:flex; align-items:center; gap:8px; background:var(--bg-2); border:1px solid var(--line);
-  padding:7px 12px; transition:border-color .15s ease; min-width:200px;
+  display:flex; align-items:center; gap:0; background:var(--bg-2); border:1px solid var(--line);
+  width:34px; height:34px; padding:0; cursor:pointer; overflow:hidden;
+  transition:width .18s cubic-bezier(.2,.7,.3,1), border-color .15s ease;
 }
-.cp-dash .cmdk-inline-field:focus-within{ border-color:var(--lime); }
-.cp-dash .cmdk-inline-hex{ width:10px; height:9px; background:var(--acc); flex-shrink:0; }
+.cp-dash .cmdk-inline-field.open,
+.cp-dash .cmdk-inline-field:focus-within{
+  width:220px; border-color:var(--lime); gap:8px; padding:0 12px; cursor:text;
+}
+.cp-dash .cmdk-inline-ico{
+  width:14px; height:14px; color:var(--muted); flex-shrink:0; margin:0 auto;
+  transition:margin .18s ease;
+}
+.cp-dash .cmdk-inline-field.open .cmdk-inline-ico,
+.cp-dash .cmdk-inline-field:focus-within .cmdk-inline-ico{ margin:0; }
 .cp-dash .cmdk-inline-input{
   border:none; background:transparent; color:var(--text); font-family:'Poppins',sans-serif;
-  font-size:11px; font-weight:600; letter-spacing:0.04em; outline:none; width:140px;
+  font-size:11px; font-weight:600; letter-spacing:0.04em; outline:none; width:0; opacity:0;
+  transition:width .18s ease, opacity .12s ease;
 }
+.cp-dash .cmdk-inline-field.open .cmdk-inline-input,
+.cp-dash .cmdk-inline-field:focus-within .cmdk-inline-input{ width:100%; opacity:1; }
 .cp-dash .cmdk-inline-input::placeholder{ color:var(--muted); text-transform:uppercase; letter-spacing:0.06em; }
 .cp-dash .cmdk-drop{
   position:absolute; top:calc(100% + 4px); left:0; min-width:340px; max-height:60vh;
@@ -7538,16 +7547,27 @@
    hexagonal, panal teñido) sin duplicar su CSS; solo agrega el wrapper
    arrastrable, el isotipo de fijado y los "rollos" plegables por categoría.
    =========================================================================== */
-.cp-dash .tp-wrap{ padding:var(--sp-4) var(--gutter) var(--sp-6); }
-
-.cp-dash .tp-loupe{ position:relative; margin-bottom:var(--sp-5); max-width:420px; }
-.cp-dash .tp-loupe svg{ position:absolute; left:11px; top:50%; transform:translateY(-50%); width:14px; height:14px; color:var(--muted); pointer-events:none; }
-.cp-dash .tp-loupe input{
-  width:100%; background:var(--bg-2); border:1px solid var(--line); color:var(--text); font-size:12.5px;
-  padding:9px 12px 9px 32px; font-family:inherit; outline:none;
+/* Panal de fondo intercalado (pedido de Nico): franjas horizontales que
+   alternan panal visible / color de fondo liso, en vez de cubrir todo el
+   área pareja — mismo hexágono oficial que .hcard-hexbg, y el mismo truco
+   (mask + background-color, no un color fijo adentro del SVG) para que
+   tiña bien con --acc en cualquier tema. Muy tenue, nunca compite con las
+   tarjetas de encima (que ya tienen su propio panal). */
+.cp-dash .tp-wrap{ padding:var(--sp-4) var(--gutter) var(--sp-6); position:relative; }
+.cp-dash .tp-wrap::before{
+  content:""; position:absolute; inset:0; z-index:0; pointer-events:none;
+  background-color:var(--acc); opacity:.07;
+  -webkit-mask-image:
+    repeating-linear-gradient(to bottom, black 0 64px, transparent 64px 128px),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='104' viewBox='0 0 120 104'%3E%3Cpolygon points='30,0 90,0 120,52 90,104 30,104 0,52' fill='none' stroke='white' stroke-width='1.5'/%3E%3C/svg%3E");
+  mask-image:
+    repeating-linear-gradient(to bottom, black 0 64px, transparent 64px 128px),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='104' viewBox='0 0 120 104'%3E%3Cpolygon points='30,0 90,0 120,52 90,104 30,104 0,52' fill='none' stroke='white' stroke-width='1.5'/%3E%3C/svg%3E");
+  -webkit-mask-size:auto, 70px 61px; mask-size:auto, 70px 61px;
+  -webkit-mask-repeat:repeat, repeat; mask-repeat:repeat, repeat;
+  -webkit-mask-composite:source-in; mask-composite:intersect;
 }
-.cp-dash .tp-loupe input:focus{ border-color:var(--acc); }
-.cp-dash .tp-loupe input::placeholder{ color:var(--muted); }
+.cp-dash .tp-wrap > *{ position:relative; z-index:1; }
 
 .cp-dash .tp-section-head{ display:flex; align-items:center; gap:8px; margin:0 0 10px 1px; }
 .cp-dash .tp-section-head .hex{ background:var(--acc); }
@@ -7593,6 +7613,6 @@
 /* Refuerzo de profundidad pedido por Nico ("le falta algo, muy básico"):
    más panal visible + sombra con desplazamiento, acá nomás (el .hcard
    global de Departamento/Exclusivas "clásico" no se toca). */
-.cp-dash .tp-card .hcard{ box-shadow:6px 8px 0 0 var(--panel); transition:box-shadow .15s ease, border-color .15s, transform .1s; }
-.cp-dash .tp-card .hcard:hover{ box-shadow:8px 10px 0 0 var(--panel); }
+.cp-dash .tp-card .hcard{ box-shadow:4px 6px 16px rgba(0,0,0,.22); transition:box-shadow .15s ease, border-color .15s, transform .1s; }
+.cp-dash .tp-card .hcard:hover{ box-shadow:5px 9px 22px rgba(0,0,0,.28); }
 .cp-dash .tp-card .hcard-hexbg{ opacity:0.32; }

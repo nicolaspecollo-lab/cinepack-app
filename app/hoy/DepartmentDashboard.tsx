@@ -231,13 +231,6 @@ export default function DepartmentDashboard({
   const headerControls = (
     <div className="cp-dash-controls">
       <CommandPalette items={paletteItems} onCrearTarea={onCrearTarea} onAskIA={onAskIA} />
-      <button
-        className="cp-dash-ctrl-btn"
-        onClick={() => onAskIA("")}
-        title="Asistente IA"
-      >
-        <span className="hex"></span> IA
-      </button>
     </div>
   );
 
