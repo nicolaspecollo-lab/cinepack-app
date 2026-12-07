@@ -7599,11 +7599,7 @@
    cortaba a la mitad. Acotado al picker, el .hcard clásico del resto de
    la app no se toca. */
 .cp-dash .tp-card .hcard-head{ align-items:flex-start; }
-.cp-dash .tp-card .hcard-title{
-  flex:1; min-width:0; white-space:normal; word-break:break-word;
-  font-family:'JetBrains Mono', ui-monospace, 'SF Mono', Menlo, monospace;
-  font-weight:700; text-transform:uppercase; letter-spacing:.04em; color:var(--text);
-}
+.cp-dash .tp-card .hcard-title{ flex:1; min-width:0; white-space:normal; word-break:break-word; }
 /* El isotipo de fijar vive arriba a la derecha (top:9px;right:9px;24px),
    mismo lugar que el badge "Próximamente" del Hcard real — reservamos ese
    hueco en el padding del body para que un título largo, ya envolviendo
@@ -7638,9 +7634,6 @@
    que sigue pintando encima en hcard-body, z-index:2). */
 .cp-dash .tp-card .hcard::after{
   content:""; position:absolute; inset:0; z-index:1; pointer-events:none;
-  /* Opaco de verdad justo en la esquina (0% y 15% al 100%, sin bajarle la
-     opacidad general del layer como antes — eso lavaba el color entero,
-     no solo el final del difuminado) y recién después empieza a apagarse
-     hacia el centro. */
-  background:radial-gradient(circle at 100% 100%, var(--acc) 0%, var(--acc) 15%, transparent 65%);
+  background:radial-gradient(circle at 100% 100%, var(--acc) 0%, transparent 60%);
+  opacity:.4;
 }
