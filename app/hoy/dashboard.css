@@ -7587,3 +7587,12 @@
 }
 .cp-dash .tp-pin.on .tp-pin-mark{ background-color:var(--acc); }
 .cp-dash .tp-pin:active .tp-pin-mark{ transform:scale(1.4) rotate(-10deg); }
+.cp-dash .tp-pin-locked{ cursor:default; }
+.cp-dash .tp-pin-locked:active .tp-pin-mark{ transform:none; }
+
+/* Refuerzo de profundidad pedido por Nico ("le falta algo, muy básico"):
+   más panal visible + sombra con desplazamiento, acá nomás (el .hcard
+   global de Departamento/Exclusivas "clásico" no se toca). */
+.cp-dash .tp-card .hcard{ box-shadow:6px 8px 0 0 var(--panel); transition:box-shadow .15s ease, border-color .15s, transform .1s; }
+.cp-dash .tp-card .hcard:hover{ box-shadow:8px 10px 0 0 var(--panel); }
+.cp-dash .tp-card .hcard-hexbg{ opacity:0.32; }

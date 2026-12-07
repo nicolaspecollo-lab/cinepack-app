@@ -34,12 +34,18 @@ export default function HerramientaPicker({
   items,
   activeId,
   onSelect,
+  siempreFijas,
 }: {
   contexto: string;
   categorias: PickerCategoria[];
   items: PickerItem[];
   activeId: string;
   onSelect: (id: string) => void;
+  // Ids que viven en "A mano" siempre, para todo el equipo, sin que el
+  // usuario las pueda soltar (ej. Comunicados/Consultas en Generales,
+  // pedido explícito de Nico) — se muestran primero, antes de las que
+  // cada usuario fija por su cuenta.
+  siempreFijas?: string[];
 }) {
   const [pinned, setPinned] = useState<string[]>([]);
   const [loaded, setLoaded] = useState(false);
@@ -110,8 +116,13 @@ export default function HerramientaPicker({
   const q = query.trim().toLowerCase();
   const coincide = (it: PickerItem) => !q || it.nombre.toLowerCase().includes(q);
 
-  const pinnedItems = pinned.map((id) => byId.get(id)).filter((it): it is PickerItem => !!it);
-  const resto = items.filter((it) => !pinned.includes(it.id));
+  const fijasSet = new Set(siempreFijas ?? []);
+  const fijasItems = (siempreFijas ?? []).map((id) => byId.get(id)).filter((it): it is PickerItem => !!it);
+  const pinnedItems = pinned
+    .filter((id) => !fijasSet.has(id))
+    .map((id) => byId.get(id))
+    .filter((it): it is PickerItem => !!it);
+  const resto = items.filter((it) => !fijasSet.has(it.id) && !pinned.includes(it.id));
 
   if (!loaded) return null;
 
@@ -136,7 +147,17 @@ export default function HerramientaPicker({
           dragRef.current = null;
         }}
       >
-        {pinnedItems.length === 0 && <span className="tp-pinned-hint">Tocá el isotipo de una tarjeta para fijarla acá.</span>}
+        {fijasItems.length === 0 && pinnedItems.length === 0 && (
+          <span className="tp-pinned-hint">Tocá el isotipo de una tarjeta para fijarla acá.</span>
+        )}
+        {fijasItems.filter(coincide).map((it) => (
+          <div className={`tp-card${it.id === activeId ? " active" : ""}`} key={it.id}>
+            <Hcard icon={it.icon} title={it.nombre} badgeCount={it.live} onClick={() => onSelect(it.id)} />
+            <span className="tp-pin on tp-pin-locked" title="Siempre fijada">
+              <span className="tp-pin-mark" />
+            </span>
+          </div>
+        ))}
         {pinnedItems.filter(coincide).map((it) => (
           <div
             className={`tp-card${it.id === activeId ? " active" : ""}`}

@@ -167,6 +167,7 @@ export default function GeneralesPanel({
         items={pickerItems}
         activeId={sub}
         onSelect={(id) => setSub(id as Sub)}
+        siempreFijas={["comunicados", "consultas"]}
       />
 
       <div className="gen-body">
